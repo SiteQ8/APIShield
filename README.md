@@ -174,6 +174,12 @@ apishield.py
 
 ---
 
+## Demo data
+
+The scan output on the [project page](https://siteq8.github.io/APIShield/) is a hardcoded sample that only shows how the tool works. Every brand, domain and organisation in it is fictional.
+
+---
+
 ## Disclaimer
 
 APIShield performs active security testing including sending injection payloads, authentication probes, and endpoint discovery requests. **Only use against APIs you own or have explicit written authorization to test.** Unauthorized testing may violate applicable laws and regulations.
