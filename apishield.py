@@ -56,8 +56,9 @@ def log(msg, level="info"):
 
 class Session:
     """HTTP session with retry logic."""
-    def __init__(self, base_url, headers=None, timeout=10, verify=True):
+    def __init__(self, base_url, headers=None, timeout=10, verify=True, write=False):
         self.base = base_url.rstrip('/')
+        self.write = write  # whether requests that can change data may be sent
         self.timeout = timeout
         self.verify = verify
         self.session = requests.Session()
@@ -319,9 +320,9 @@ class TestResourceConsumption:
             else:
                 log(f"Rate limiting present on {path}", "pass")
 
-            # Large payload test
+            # Large payload test. An API that takes it may store it.
             large_payload = {"data": "A" * 100000}
-            resp = session.post(path, json=large_payload)
+            resp = session.post(path, json=large_payload) if session.write else None
             if resp is not None and resp.status_code in [200, 201]:
                 results["findings"].append({
                     "endpoint": path,
@@ -372,7 +373,7 @@ class TestBFLA:
                        '/status', '/info', '/api/internal', '/v1/admin', '/v2/admin']
 
         for path in admin_paths:
-            for method in ['GET', 'POST', 'PUT', 'DELETE']:
+            for method in ['GET', 'POST', 'PUT', 'DELETE'] if session.write else ['GET']:
                 resp = session.request(method, path)
                 if resp is not None and resp.status_code == 200:
                     results["findings"].append({
@@ -392,6 +393,8 @@ class TestBFLA:
         for ep in endpoints[:5]:
             path = ep.get('path', '')
             original_method = ep.get('method', 'GET')
+            if original_method == 'GET' and not session.write:
+                continue
             test_methods = ['DELETE', 'PUT', 'PATCH'] if original_method == 'GET' else ['GET']
             for method in test_methods:
                 resp = session.request(method, path)
@@ -740,8 +743,8 @@ class TestUnsafeConsumption:
                         })
                         log(f"{category.upper()} injection: {path} with {payload[:30]}", "vuln")
 
-            # Test via JSON body
-            for category, payloads in injection_payloads.items():
+            # Test via JSON body. What a path does with a POST is not known, so only when asked to.
+            for category, payloads in injection_payloads.items() if session.write else []:
                 resp = session.post(path, json={"input": payloads[0], "search": payloads[0]})
                 if resp is not None and resp.status_code in [200, 201, 500]:
                     body = resp.text.lower()
@@ -816,6 +819,7 @@ class Reporter:
             state = f'<span class="{e(sev.lower())}">{e(sev.title())}</span>, {len(found)} finding{"" if len(found) == 1 else "s"}' if found else "Nothing found"
             blocks += f"<section><h2>{e(test['test'])} {e(test['name'])}</h2><p class=\"state\">{state}</p>{f'<ul>{items}</ul>' if items else ''}</section>\n"
         when = str(data.get("timestamp", ""))[:16].replace("T", " ")
+        how = "Requests that can change data were sent too." if data.get("write") else "Only reading requests were sent on the paths, so what they accept in a POST, PUT, PATCH or DELETE is not in this report."
         return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>APIShield report, {e(data.get('target', ''))}</title><style>{REPORT_CSS}</style></head>
@@ -824,7 +828,7 @@ class Reporter:
 <main class="wrap">
 <dl class="sum"><div><dt>Score</dt><dd>{score}%</dd></div><div><dt>Findings</dt><dd>{total}</dd></div><div><dt>Tests run</dt><dd>{len(data.get('tests', []))}</dd></div></dl>
 {blocks}</main>
-<footer class="wrap"><p>The score is 100 less 5 for each finding. Check every finding by hand before you act on it.</p><p>APIShield {VERSION}, <a href="https://github.com/SiteQ8/APIShield">github.com/SiteQ8/APIShield</a></p></footer>
+<footer class="wrap"><p>{how}</p><p>The score is 100 less 5 for each finding. Check every finding by hand before you act on it.</p><p>APIShield {VERSION}, <a href="https://github.com/SiteQ8/APIShield">github.com/SiteQ8/APIShield</a></p></footer>
 </body></html>"""
 
     @staticmethod
@@ -872,12 +876,16 @@ Examples:
   apishield.py -u https://api.example.com -e /users,/orders
   apishield.py -u https://api.example.com -H "Authorization: Bearer TOKEN"
   apishield.py -u https://api.example.com --tests API1,API4,API8
+  apishield.py -u https://test-copy.example.com -e /orders --write
         """
     )
     parser.add_argument("-u", "--url", required=True, help="Base URL of the API")
     parser.add_argument("-e", "--endpoints", help="Comma-separated endpoint paths to test")
     parser.add_argument("-H", "--header", action="append", help="Custom header (e.g., 'Authorization: Bearer token')")
     parser.add_argument("--tests", help="Specific tests to run (e.g., API1,API4,API8)")
+    parser.add_argument("--write", action="store_true",
+                        help="Also send requests that can change data: POST, PUT, PATCH and DELETE on your paths. "
+                             "An API that accepts them can lose data, so keep this for a test copy")
     parser.add_argument("--timeout", type=int, default=10, help="Request timeout (default: 10s)")
     parser.add_argument("--no-verify", action="store_true", help="Skip TLS verification")
     parser.add_argument("--version", action="version", version=f"APIShield v{VERSION}")
@@ -907,7 +915,7 @@ Examples:
                      {"path": "/users", "method": "GET"},
                      {"path": "/api/users", "method": "GET"}]
 
-    session = Session(args.url, headers=headers, timeout=args.timeout, verify=not args.no_verify)
+    session = Session(args.url, headers=headers, timeout=args.timeout, verify=not args.no_verify, write=args.write)
 
     # Verify connectivity
     resp = session.get('/')
@@ -915,6 +923,8 @@ Examples:
         log(f"Cannot connect to {args.url}", "fail")
         sys.exit(1)
     log(f"Target: {args.url}, status {resp.status_code}", "pass")
+    log("Sending POST, PUT, PATCH and DELETE as well. The API can lose data" if args.write
+        else "Reading only. --write also sends POST, PUT, PATCH and DELETE, for a test copy", "warn" if args.write else "info")
 
     # Select tests
     ALL_TESTS = {
@@ -931,7 +941,7 @@ Examples:
 
     # Execute
     all_results = {"target": args.url, "timestamp": datetime.datetime.now().isoformat(),
-                   "version": VERSION, "tests": []}
+                   "version": VERSION, "write": args.write, "tests": []}
 
     for test_id, test_class in tests_to_run.items():
         print(f"\n{'='*60}")

@@ -162,13 +162,13 @@ pre + h3, .run p + pre { margin-top: 20px; }
           <tr><th scope="row"><span class="id">API1</span> Broken object level authorization</th><td>When a path holds an ID it asks for others: the numbers next to it and further on, or an invented UUID or ObjectID. A record that comes back is a finding.</td><td class="critical">Critical</td></tr>
           <tr><th scope="row"><span class="id">API2</span> Broken authentication</th><td>Tries five common logins, such as admin and admin, on ten usual sign-in paths. It also asks for your admin, user and settings paths without the keys you gave it.</td><td class="critical">Critical</td></tr>
           <tr><th scope="row"><span class="id">API3</span> Broken object property level authorization</th><td>Reads each JSON answer for 18 field names that should stay on the server, such as password, api_key, salary and is_admin.</td><td class="high">High</td></tr>
-          <tr><th scope="row"><span class="id">API4</span> Unrestricted resource consumption</th><td>Sends 20 requests in a row and waits for a 429 or a rate limit header, then a body of 100 KB and a page size of 999,999.</td><td class="high">High</td></tr>
-          <tr><th scope="row"><span class="id">API5</span> Broken function level authorization</th><td>Asks for 25 administration and debug paths with GET, POST, PUT and DELETE, then tries DELETE, PUT and PATCH on your own paths.</td><td class="critical">Critical</td></tr>
+          <tr><th scope="row"><span class="id">API4</span> Unrestricted resource consumption</th><td>Sends 20 requests in a row and waits for a 429 or a rate limit header, then a page size of 999,999. With <code>--write</code> it also sends a body of 100 KB.</td><td class="high">High</td></tr>
+          <tr><th scope="row"><span class="id">API5</span> Broken function level authorization</th><td>Asks for 25 administration and debug paths with GET. With <code>--write</code> it also tries POST, PUT and DELETE there, and DELETE, PUT and PATCH on your own paths.</td><td class="critical">Critical</td></tr>
           <tr><th scope="row"><span class="id">API6</span> Unrestricted access to sensitive business flows</th><td>Picks out paths such as checkout, transfer and otp, and reports those whose answer has neither a CAPTCHA nor a CSRF header.</td><td class="medium">Medium</td></tr>
           <tr><th scope="row"><span class="id">API7</span> Server side request forgery</th><td>Puts three loopback addresses into 24 parameter names, such as url, callback and webhook, and reads the answer for signs of an internal page.</td><td class="high">High</td></tr>
           <tr><th scope="row"><span class="id">API8</span> Security misconfiguration</th><td>Checks which origins CORS accepts, six security headers, the Server and X-Powered-By headers, error pages that say too much, and the TRACE, TRACK and DEBUG methods.</td><td class="medium">Medium</td></tr>
           <tr><th scope="row"><span class="id">API9</span> Improper inventory management</th><td>Looks for 51 paths that are easily forgotten: API documentation, old versions, debug pages, .git and .env.</td><td class="medium">Medium</td></tr>
-          <tr><th scope="row"><span class="id">API10</span> Unsafe consumption of APIs</th><td>Sends test strings of six kinds (SQL, NoSQL, script, template, command and path) in the query and in a JSON body, and reads the answer for an error, a result or a tag that is not there without them.</td><td class="high">High</td></tr>
+          <tr><th scope="row"><span class="id">API10</span> Unsafe consumption of APIs</th><td>Sends test strings of six kinds (SQL, NoSQL, script, template, command and path) in the query, and with <code>--write</code> in a JSON body, and reads the answer for an error, a result or a tag that is not there without them.</td><td class="high">High</td></tr>
         </tbody>
       </table>
     </div>
@@ -178,7 +178,7 @@ pre + h3, .run p + pre { margin-top: 20px; }
     <div class="wrap">
       <h2 id="before-h">Before you run it</h2>
       <div class="before">
-        <div><h3>Use a test copy</h3><p>The tests send real POST, PUT, PATCH and DELETE requests, with the token you give them. An API that accepts them can lose data.</p></div>
+        <div><h3>Keep <code>--write</code> for a test copy</h3><p>A run only reads. With <code>--write</code> it also sends real POST, PUT, PATCH and DELETE requests, with the token you give it, and an API that accepts them can lose data.</p></div>
         <div><h3>Give it your paths</h3><p>Without <code>-e</code> it tries five common ones, from <code>/</code> to <code>/api/users</code>. The first test needs a path with an ID in it, such as <code>/orders/1042</code>.</p></div>
         <div><h3>Check every finding</h3><p>An answer of 200, or a word on a page, can have a good reason. Repeat the request by hand before you report it.</p></div>
         <div><h3>Know what it leaves out</h3><p>It does not test whether a request to create or change a record accepts extra fields, which is the other half of API3.</p></div>
@@ -258,7 +258,7 @@ python3 apishield.py -u https://api.example.com \
   <div class="sq-in">
     <img src="about/mark.svg" width="52" height="52" alt="">
     <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
-    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">APIShield عمل مستقل لعلي العنزي ولا يمثل OWASP، وهو يرسل طلبات قد تغير البيانات أو تحذفها، فلا تستخدمه إلا على واجهات تملكها أو لديك إذن خطي باختبارها.</span><span data-l="en" lang="en" dir="ltr">APIShield is independent work by Ali AlEnezi and does not represent OWASP. It sends requests that can change or delete data, so use it only on APIs you own or have written permission to test.</span></p>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">APIShield عمل مستقل لعلي العنزي ولا يمثل OWASP، وهو يقرأ ولا يغير شيئا إلا إذا شغلته بالخيار --write، فلا تستخدمه إلا على واجهات تملكها أو لديك إذن خطي باختبارها.</span><span data-l="en" lang="en" dir="ltr">APIShield is independent work by Ali AlEnezi and does not represent OWASP. It reads, and changes nothing unless you run it with --write. Use it only on APIs you own or have written permission to test.</span></p>
     <div class="sq-go">
       <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
       <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>

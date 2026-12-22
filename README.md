@@ -17,7 +17,9 @@ The picture is the report of a sample run. The API and its answers are invented.
 
 ## Before you run it
 
-The tests send real POST, PUT, PATCH and DELETE requests, with the token you give them. An API that accepts them can lose data, so use a test copy. Test only APIs you own or have written permission to test.
+A run only reads. It asks your paths with GET and tries five common logins on the usual sign-in paths, which can lock an account that counts failures.
+
+`--write` also sends real POST, PUT, PATCH and DELETE requests, with the token you give it. An API that accepts them can lose data, so keep it for a test copy. Test only APIs you own or have written permission to test.
 
 ## Run it
 
@@ -37,6 +39,9 @@ Without `-e` it tries five common paths: `/`, `/api`, `/api/v1`, `/users` and `/
 # with a token, or any other header
 python3 apishield.py -u https://api.example.com -e /orders/1042 -H "Authorization: Bearer TOKEN"
 
+# on a test copy, with the requests that can change data
+python3 apishield.py -u https://test-copy.example.com -e /orders/1042 --write
+
 # two tests only
 python3 apishield.py -u https://api.example.com --tests API4,API8
 
@@ -50,6 +55,7 @@ python3 apishield.py -u https://staging.example.com:8443 --no-verify
 | `-e`, `--endpoints` | Paths to test, separated by commas |
 | `-H`, `--header` | A header to send with each request, can be repeated |
 | `--tests` | The tests to run, all ten if left out |
+| `--write` | Also send POST, PUT, PATCH and DELETE to your paths. For a test copy |
 | `--timeout` | Seconds to wait for an answer, 10 if left out |
 | `--no-verify` | Accept a certificate that does not check out |
 | `--version` | Print the version and stop |
@@ -61,13 +67,13 @@ python3 apishield.py -u https://staging.example.com:8443 --no-verify
 | API1 | Broken object level authorization | Asks for other IDs in a path that holds one: a number plus 1, minus 1, plus 100 and plus 999, or an invented UUID or ObjectID. A record that comes back is a finding | Critical |
 | API2 | Broken authentication | Tries five common logins on ten usual sign-in paths, and asks for your admin, user, settings, config and private paths without `Authorization` and `X-API-Key` | Critical |
 | API3 | Broken object property level authorization | Reads each JSON answer for 18 field names that should stay on the server, such as `password`, `api_key`, `salary` and `is_admin` | High |
-| API4 | Unrestricted resource consumption | 20 requests in a row, waiting for a 429 or a rate limit header, then a body of 100 KB and a page size of 999,999 | High |
-| API5 | Broken function level authorization | 25 administration and debug paths with GET, POST, PUT and DELETE, then DELETE, PUT and PATCH on your own paths | Critical |
+| API4 | Unrestricted resource consumption | 20 requests in a row, waiting for a 429 or a rate limit header, then a page size of 999,999, and with `--write` a body of 100 KB | High |
+| API5 | Broken function level authorization | 25 administration and debug paths with GET. With `--write` also with POST, PUT and DELETE, and DELETE, PUT and PATCH on your own paths | Critical |
 | API6 | Unrestricted access to sensitive business flows | Picks out paths with one of 17 words such as `checkout`, `transfer` and `otp`, and reports those whose answer has neither a CAPTCHA nor a CSRF header | Medium |
 | API7 | Server side request forgery | Three loopback addresses in 24 parameter names such as `url`, `callback` and `webhook`, reading the answer for signs of an internal page | High |
 | API8 | Security misconfiguration | The origins CORS accepts, six security headers, the `Server` and `X-Powered-By` headers, error pages that say too much, and the TRACE, TRACK and DEBUG methods | Medium |
 | API9 | Improper inventory management | 51 paths that are easily forgotten: API documentation, old versions, debug pages, `.git` and `.env` | Medium |
-| API10 | Unsafe consumption of APIs | Test strings of six kinds (SQL, NoSQL, script, template, command and path) in the query and in a JSON body, reading the answer for an error, a result or a tag that is not there without them | High |
+| API10 | Unsafe consumption of APIs | Test strings of six kinds (SQL, NoSQL, script, template, command and path) in the query, and with `--write` in a JSON body, reading the answer for an error, a result or a tag that is not there without them | High |
 
 ## The report
 
