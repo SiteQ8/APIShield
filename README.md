@@ -90,7 +90,7 @@ To add a test, see [CONTRIBUTING.md](CONTRIBUTING.md). To report a weakness in t
 
 APIShield is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The tool follows the OWASP list, so when a new edition comes out the differences show what to revise in the chapter on applications. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The tool follows the OWASP list. When a new edition comes out, what changed in the list shows what to revise in the chapter on applications. It adds:
 
 - The ten risks of an API, each with the request that reveals it (chapter 9, Application Security and Open Banking)
 - What an API gateway should refuse, from a burst of requests to a forgotten path (chapter 11, Security Architecture in Practice)
@@ -106,16 +106,16 @@ The [About page](https://siteq8.github.io/APIShield/about/) shows where each of 
 
 <a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-&rlm;APIShield ملف واحد بلغة Python يختبر واجهات البرمجة على الفئات العشر التي نشرتها OWASP عام 2023، وهو لمن يبني واجهة أو يراجع أمنها.
+&rlm;APIShield ملف واحد بلغة بايثون يختبر واجهات البرمجة وفق الفئات العشر التي نشرتها OWASP عام 2023، وهو لمن يبني واجهة أو يراجع أمنها.
 
 أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-تسير الأداة على قائمة OWASP، فإذا صدرت نسخة جديدة منها دلت الفروق بينهما على ما يراجع في فصل التطبيقات.
+تسير الأداة على قائمة OWASP، فإذا صدرت نسخة جديدة من القائمة دل ما تغير فيها على ما يحتاج إلى مراجعة في فصل التطبيقات.
 
 - مخاطر واجهات البرمجة العشرة، ومع كل منها الطلب الذي يكشفه (الفصل 9، أمن التطبيقات والتطوير الآمن)
-- نموذج تقرير يبين كيف تكتب الملاحظة ومعها خطرها وإصلاحها (الفصل 9، أمن التطبيقات والتطوير الآمن)
+- نموذج تقرير يبين كيف تكتب الملاحظة بخطرها وطريقة إصلاحها (الفصل 9، أمن التطبيقات والتطوير الآمن)
 - ما ينبغي أن ترده بوابة الواجهات، من كثرة الطلبات إلى المسارات المنسية (الفصل 13، المعمارية الأمنية)
 
 في [صفحة عن الأداة](https://siteq8.github.io/APIShield/about/ar/) موضع كل إضافة من فصول الكتاب.
