@@ -11,4 +11,5 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: python -c "import ast; ast.parse(open('apishield.py').read()); print('OK')"
+      - run: pip install requests
       - run: python apishield.py --version
