@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-APIShield: API Security Testing Framework
-Tests REST APIs against OWASP API Security Top 10 (2023).
+APIShield: tests a REST API against the OWASP API Security Top 10 (2023).
 
 Author: Ali AlEnezi (@SiteQ8)
 License: MIT
@@ -14,12 +13,11 @@ import sys
 import os
 import re
 import time
-import hashlib
 import datetime
-import copy
+import html
 import concurrent.futures
 from pathlib import Path
-from urllib.parse import urlparse, urljoin, parse_qs
+from urllib.parse import urlparse, urljoin
 
 try:
     import requests
@@ -37,7 +35,7 @@ BANNER = r"""
  / ___ |/ ____// / ___/ / / / / /  __/ / /_/ /
 /_/  |_/_/   /___//____/_/ /_/_/\___/_/\__,_/
 
-  API Security Testing Framework  v{ver}
+  API security testing, v{ver}
   OWASP API Security Top 10 (2023)
   github.com/SiteQ8/APIShield
 """.format(ver=VERSION)
@@ -100,7 +98,7 @@ class TestBOLA:
     @staticmethod
     def run(session, endpoints):
         results = {"test": TestBOLA.ID, "name": TestBOLA.NAME, "severity": TestBOLA.SEVERITY, "findings": []}
-        log(f"{TestBOLA.ID} — {TestBOLA.NAME}", "info")
+        log(f"{TestBOLA.ID} {TestBOLA.NAME}", "info")
 
         id_patterns = [
             (r'/(\d+)(?:/|$)', 'numeric'),
@@ -131,7 +129,7 @@ class TestBOLA:
                                 "original_id": original_id,
                                 "test_id": test_id,
                                 "status": resp.status_code,
-                                "risk": "Object accessible with different ID — potential BOLA",
+                                "risk": "Another object answers under a different ID",
                                 "remediation": "Implement object-level authorization checks on every request"
                             })
                             log(f"BOLA: {test_path} returned 200 with different ID", "vuln")
@@ -156,7 +154,7 @@ class TestBrokenAuth:
     @staticmethod
     def run(session, endpoints):
         results = {"test": TestBrokenAuth.ID, "name": TestBrokenAuth.NAME, "severity": TestBrokenAuth.SEVERITY, "findings": []}
-        log(f"{TestBrokenAuth.ID} — {TestBrokenAuth.NAME}", "info")
+        log(f"{TestBrokenAuth.ID} {TestBrokenAuth.NAME}", "info")
 
         auth_endpoints = ['/login', '/auth', '/token', '/oauth/token', '/api/login',
                           '/api/auth', '/signin', '/api/signin', '/auth/login', '/v1/auth']
@@ -185,7 +183,7 @@ class TestBrokenAuth:
                             results["findings"].append({
                                 "endpoint": ep,
                                 "credentials": f"{cred['username']}:{cred['password']}",
-                                "risk": "Weak credentials accepted — token returned",
+                                "risk": "A weak login is accepted and returns a token",
                                 "remediation": "Enforce strong password policies, implement rate limiting"
                             })
                             log(f"Weak creds accepted at {ep}: {cred['username']}:{cred['password']}", "vuln")
@@ -227,7 +225,7 @@ class TestBOPLA:
     @staticmethod
     def run(session, endpoints):
         results = {"test": TestBOPLA.ID, "name": TestBOPLA.NAME, "severity": TestBOPLA.SEVERITY, "findings": []}
-        log(f"{TestBOPLA.ID} — {TestBOPLA.NAME}", "info")
+        log(f"{TestBOPLA.ID} {TestBOPLA.NAME}", "info")
 
         sensitive_fields = ['password', 'secret', 'token', 'api_key', 'apikey', 'credit_card',
                             'ssn', 'private_key', 'admin', 'role', 'is_admin', 'permissions',
@@ -267,7 +265,7 @@ class TestBOPLA:
                                 results["findings"].append({
                                     "endpoint": path,
                                     "payload": payload,
-                                    "risk": "Mass assignment — role/admin fields accepted",
+                                    "risk": "Role or admin fields are accepted in the request",
                                     "remediation": "Whitelist allowed input fields, reject unknown properties"
                                 })
                                 log(f"Mass assignment possible at {path}", "vuln")
@@ -293,7 +291,7 @@ class TestResourceConsumption:
     def run(session, endpoints):
         results = {"test": TestResourceConsumption.ID, "name": TestResourceConsumption.NAME,
                     "severity": TestResourceConsumption.SEVERITY, "findings": []}
-        log(f"{TestResourceConsumption.ID} — {TestResourceConsumption.NAME}", "info")
+        log(f"{TestResourceConsumption.ID} {TestResourceConsumption.NAME}", "info")
 
         test_endpoints = endpoints[:5] if endpoints else [{'path': '/'}]
 
@@ -325,7 +323,7 @@ class TestResourceConsumption:
                     "requests_sent": 20,
                     "rate_limited": False,
                     "rate_headers": False,
-                    "risk": "No rate limiting detected — susceptible to DoS/brute force",
+                    "risk": "No rate limit seen, so guessing and flooding are possible",
                     "remediation": "Implement rate limiting, add X-RateLimit headers, use API gateway"
                 })
                 log(f"No rate limiting on {path} (20 requests, no 429)", "vuln")
@@ -338,7 +336,7 @@ class TestResourceConsumption:
             if resp is not None and resp.status_code in [200, 201]:
                 results["findings"].append({
                     "endpoint": path,
-                    "risk": "Large payload accepted (100KB) — no size limit",
+                    "risk": "A 100 KB body is accepted, so there may be no size limit",
                     "remediation": "Set maximum request body size, validate input length"
                 })
                 log(f"Large payload accepted at {path}", "warn")
@@ -351,7 +349,7 @@ class TestResourceConsumption:
                     if isinstance(body, list) and len(body) > 100:
                         results["findings"].append({
                             "endpoint": path,
-                            "risk": "Pagination bypass — excessive records returned",
+                            "risk": "A very large page size is accepted and returns too many records",
                             "remediation": "Enforce maximum page size server-side"
                         })
                         log(f"Pagination bypass at {path}: {len(body)} records", "vuln")
@@ -376,7 +374,7 @@ class TestBFLA:
     @staticmethod
     def run(session, endpoints):
         results = {"test": TestBFLA.ID, "name": TestBFLA.NAME, "severity": TestBFLA.SEVERITY, "findings": []}
-        log(f"{TestBFLA.ID} — {TestBFLA.NAME}", "info")
+        log(f"{TestBFLA.ID} {TestBFLA.NAME}", "info")
 
         admin_paths = ['/admin', '/api/admin', '/api/v1/admin', '/admin/users', '/admin/config',
                        '/api/admin/settings', '/management', '/internal', '/debug', '/actuator',
@@ -437,7 +435,7 @@ class TestSensitiveFlows:
     def run(session, endpoints):
         results = {"test": TestSensitiveFlows.ID, "name": TestSensitiveFlows.NAME,
                     "severity": TestSensitiveFlows.SEVERITY, "findings": []}
-        log(f"{TestSensitiveFlows.ID} — {TestSensitiveFlows.NAME}", "info")
+        log(f"{TestSensitiveFlows.ID} {TestSensitiveFlows.NAME}", "info")
 
         sensitive_patterns = ['purchase', 'checkout', 'transfer', 'payment', 'order',
                               'register', 'signup', 'reset', 'forgot', 'verify', 'otp',
@@ -484,7 +482,7 @@ class TestSSRF:
     @staticmethod
     def run(session, endpoints):
         results = {"test": TestSSRF.ID, "name": TestSSRF.NAME, "severity": TestSSRF.SEVERITY, "findings": []}
-        log(f"{TestSSRF.ID} — {TestSSRF.NAME}", "info")
+        log(f"{TestSSRF.ID} {TestSSRF.NAME}", "info")
 
         ssrf_params = ['url', 'uri', 'link', 'href', 'src', 'source', 'redirect', 'redirect_url',
                        'callback', 'webhook', 'proxy', 'target', 'dest', 'destination', 'fetch',
@@ -513,7 +511,7 @@ class TestSSRF:
                                 "endpoint": path,
                                 "parameter": param,
                                 "payload": target,
-                                "risk": "Potential SSRF — internal resource accessible via URL parameter",
+                                "risk": "Possible SSRF: an internal address answers through a URL parameter",
                                 "remediation": "Validate and whitelist URLs, block internal IP ranges, disable redirects"
                             })
                             log(f"SSRF: {path}?{param}={target} returned internal data", "vuln")
@@ -537,7 +535,7 @@ class TestMisconfig:
     def run(session, endpoints):
         results = {"test": TestMisconfig.ID, "name": TestMisconfig.NAME,
                     "severity": TestMisconfig.SEVERITY, "findings": []}
-        log(f"{TestMisconfig.ID} — {TestMisconfig.NAME}", "info")
+        log(f"{TestMisconfig.ID} {TestMisconfig.NAME}", "info")
 
         base_resp = session.get('/')
         if base_resp is None:
@@ -552,7 +550,7 @@ class TestMisconfig:
                 results["findings"].append({
                     "check": "CORS",
                     "value": acao,
-                    "risk": "Overly permissive CORS — reflects arbitrary origin or uses wildcard",
+                    "risk": "CORS accepts any origin",
                     "remediation": "Whitelist specific trusted origins, avoid wildcard with credentials"
                 })
                 log(f"CORS misconfiguration: Access-Control-Allow-Origin: {acao}", "vuln")
@@ -650,7 +648,7 @@ class TestInventory:
     def run(session, endpoints):
         results = {"test": TestInventory.ID, "name": TestInventory.NAME,
                     "severity": TestInventory.SEVERITY, "findings": []}
-        log(f"{TestInventory.ID} — {TestInventory.NAME}", "info")
+        log(f"{TestInventory.ID} {TestInventory.NAME}", "info")
 
         discovery_paths = [
             '/swagger.json', '/swagger.yaml', '/openapi.json', '/openapi.yaml',
@@ -714,7 +712,7 @@ class TestUnsafeConsumption:
     def run(session, endpoints):
         results = {"test": TestUnsafeConsumption.ID, "name": TestUnsafeConsumption.NAME,
                     "severity": TestUnsafeConsumption.SEVERITY, "findings": []}
-        log(f"{TestUnsafeConsumption.ID} — {TestUnsafeConsumption.NAME}", "info")
+        log(f"{TestUnsafeConsumption.ID} {TestUnsafeConsumption.NAME}", "info")
 
         injection_payloads = {
             "sql": ["' OR '1'='1", "1; DROP TABLE users--", "' UNION SELECT NULL--", "1' AND '1'='1"],
@@ -748,7 +746,7 @@ class TestUnsafeConsumption:
                                     "endpoint": path,
                                     "injection_type": category.upper(),
                                     "payload": payload[:50],
-                                    "risk": f"Potential {category.upper()} injection — indicator found in response",
+                                    "risk": f"Possible {category.upper()} injection: a sign of it is in the answer",
                                     "remediation": f"Validate and sanitize all input, use parameterized queries"
                                 })
                                 log(f"{category.upper()} injection: {path} with {payload[:30]}", "vuln")
@@ -765,7 +763,7 @@ class TestUnsafeConsumption:
                                 "endpoint": path,
                                 "injection_type": category.upper(),
                                 "via": "JSON body",
-                                "risk": f"Server error triggered by {category} payload — possible injection",
+                                "risk": f"The {category} test string causes a server error, so injection is possible",
                                 "remediation": "Input validation, WAF, parameterized queries"
                             })
                             log(f"{category.upper()} error at {path} via JSON body", "warn")
@@ -779,8 +777,67 @@ class TestUnsafeConsumption:
 # ═══════════════════════════════════════════════════════════════════════
 # REPORTING
 # ═══════════════════════════════════════════════════════════════════════
+REPORT_CSS = """
+:root{--paper:#f5f8f6;--card:#fcfdfc;--ink:#10211f;--soft:#465a57;--line:#d2dcd8;--teal:#0f4c4c;--on:#f5f8f6;--critical:#9c1c28;--high:#874700;--medium:#3c5713}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p,ul,dl,dd{margin:0}
+ul{padding:0;list-style:none}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+header{background:var(--teal);color:var(--on);padding:36px 0}
+h1{font-size:30px;line-height:1.3;font-weight:600}
+header p{margin-top:8px;overflow-wrap:anywhere}
+.sum{display:flex;flex-wrap:wrap;gap:16px 56px;padding:28px 0;border-bottom:1px solid var(--line)}
+.sum dt{font-size:15px;color:var(--soft)}
+.sum dd{font-size:30px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums}
+section{padding:28px 0;border-bottom:1px solid var(--line)}
+h2{font-size:20px;line-height:1.4;font-weight:600}
+.state{margin-top:4px;color:var(--soft)}
+.critical{color:var(--critical)}.high{color:var(--high)}.medium{color:var(--medium)}
+li{margin-top:16px;padding:20px;background:var(--card);border:1px solid var(--line)}
+h3{font-size:16px;font-weight:600}
+li p{margin-top:4px}
+li dl{display:grid;gap:4px;margin-top:12px;font-size:15px}
+li dl div{display:grid;grid-template-columns:140px minmax(0,1fr);gap:16px}
+li dt{color:var(--soft)}
+li dd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;overflow-wrap:anywhere}
+footer{padding:28px 0 48px;color:var(--soft);font-size:15px}
+footer a{color:var(--teal)}
+@media (max-width:560px){li dl div{grid-template-columns:minmax(0,1fr);gap:0}}
+@media print{li{break-inside:avoid}}
+"""
+
 class Reporter:
     """Generate JSON and HTML reports."""
+
+    @staticmethod
+    def page(data, total, score):
+        """The HTML report. Whatever came back from the API is escaped before it goes in."""
+        def e(v):
+            return html.escape(", ".join(map(str, v)) if isinstance(v, (list, tuple)) else str(v))
+        blocks = ""
+        for test in data.get("tests", []):
+            found = test.get("findings", [])
+            items = ""
+            for f in found:
+                rest = "".join(f"<div><dt>{e(k.replace('_', ' '))}</dt><dd>{e(v)}</dd></div>"
+                               for k, v in f.items() if k not in ("risk", "remediation"))
+                items += f"<li><h3>{e(f.get('risk', ''))}</h3><p>Fix: {e(f.get('remediation', ''))}</p><dl>{rest}</dl></li>"
+            sev = test.get("severity", "")
+            state = f'<span class="{e(sev.lower())}">{e(sev.title())}</span>, {len(found)} finding{"" if len(found) == 1 else "s"}' if found else "Nothing found"
+            blocks += f"<section><h2>{e(test['test'])} {e(test['name'])}</h2><p class=\"state\">{state}</p>{f'<ul>{items}</ul>' if items else ''}</section>\n"
+        when = str(data.get("timestamp", ""))[:16].replace("T", " ")
+        return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APIShield report, {e(data.get('target', ''))}</title><style>{REPORT_CSS}</style></head>
+<body>
+<header><div class="wrap"><h1>API security report</h1><p>{e(data.get('target', ''))}, {e(when)}</p></div></header>
+<main class="wrap">
+<dl class="sum"><div><dt>Score</dt><dd>{score}%</dd></div><div><dt>Findings</dt><dd>{total}</dd></div><div><dt>Tests run</dt><dd>{len(data.get('tests', []))}</dd></div></dl>
+{blocks}</main>
+<footer class="wrap"><p>The score is 100 less 5 for each finding. Check every finding by hand before you act on it.</p><p>APIShield {VERSION}, <a href="https://github.com/SiteQ8/APIShield">github.com/SiteQ8/APIShield</a></p></footer>
+</body></html>"""
 
     @staticmethod
     def save(data, target):
@@ -788,43 +845,16 @@ class Reporter:
         ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
         safe = re.sub(r'[^\w\-.]', '_', target)
 
-        # JSON
         jpath = OUTPUT_DIR / f"apishield-{safe}-{ts}.json"
-        with open(jpath, 'w') as f:
+        with open(jpath, 'w', encoding='utf-8') as f:
             json.dump(data, f, indent=2, default=str)
         log(f"JSON report: {jpath}", "pass")
 
-        # HTML
-        hpath = OUTPUT_DIR / f"apishield-{safe}-{ts}.html"
-        findings_html = ""
-        total_vulns = 0
-        for test in data.get("tests", []):
-            count = len(test.get("findings", []))
-            total_vulns += count
-            sev_color = {"CRITICAL": "#ff4757", "HIGH": "#ff6348", "MEDIUM": "#ffa502", "LOW": "#2ed573"}.get(test.get("severity"), "#999")
-            findings_html += f"""<h2 style="color:#00d4ff;border-bottom:1px solid #1e2d3e;padding-bottom:6px;margin-top:20px">
-                {test['test']} — {test['name']} <span style="color:{sev_color};font-size:0.8em">[{test['severity']}]</span></h2>
-                <p style="color:#7a8ea0">Findings: {count}</p>"""
-            for f in test.get("findings", []):
-                findings_html += f"<div style='background:#111922;border:1px solid #1e2d3e;border-radius:6px;padding:12px;margin:8px 0;font-size:13px'>"
-                for k, v in f.items():
-                    findings_html += f"<div><strong style='color:#f0a500'>{k}:</strong> <span style='color:#c8d6e5'>{v}</span></div>"
-                findings_html += "</div>"
-
+        total_vulns = sum(len(t.get("findings", [])) for t in data.get("tests", []))
         score = max(0, 100 - (total_vulns * 5))
-        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>APIShield Report</title>
-<style>body{{font-family:monospace;background:#0a0e14;color:#c8d6e5;padding:24px;max-width:960px;margin:0 auto}}
-h1{{color:#00d4ff}}.stat{{display:inline-block;padding:8px 16px;margin:4px;border:1px solid #1e2d3e;border-radius:6px}}</style></head>
-<body><h1>APIShield Security Report</h1>
-<p>Target: {data.get('target','')}</p><p>Date: {data.get('timestamp','')}</p>
-<div class="stat" style="color:#00d4ff;font-size:1.5em">Score: {score}%</div>
-<div class="stat" style="color:#ff4757">Vulnerabilities: {total_vulns}</div>
-<div class="stat">Tests: {len(data.get('tests',[]))}</div>
-{findings_html}
-<p style="margin-top:24px;color:#4a5d70;font-size:12px">APIShield v{VERSION} — github.com/SiteQ8/APIShield</p>
-</body></html>"""
-        with open(hpath, 'w') as f:
-            f.write(html)
+        hpath = OUTPUT_DIR / f"apishield-{safe}-{ts}.html"
+        with open(hpath, 'w', encoding='utf-8') as f:
+            f.write(Reporter.page(data, total_vulns, score))
         log(f"HTML report: {hpath}", "pass")
         return total_vulns, score
 
@@ -834,7 +864,7 @@ h1{{color:#00d4ff}}.stat{{display:inline-block;padding:8px 16px;margin:4px;borde
 # ═══════════════════════════════════════════════════════════════════════
 def main():
     parser = argparse.ArgumentParser(
-        description="APIShield — API Security Testing Framework (OWASP API Top 10 2023)",
+        description="APIShield: tests a REST API against the OWASP API Security Top 10 (2023)",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Tests:
@@ -896,7 +926,7 @@ Examples:
     if resp is None:
         log(f"Cannot connect to {args.url}", "fail")
         sys.exit(1)
-    log(f"Target: {args.url} — Status: {resp.status_code}", "pass")
+    log(f"Target: {args.url}, status {resp.status_code}", "pass")
 
     # Select tests
     ALL_TESTS = {

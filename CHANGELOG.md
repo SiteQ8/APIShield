@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- An answer with a status of 400 or more is now read as an answer. Before, a 429 went unseen, so an API with a rate limit was reported as having none, and an API whose root answers 404 could not be tested at all.
+- The HTML report has a new layout, and everything that comes back from the API is escaped before it goes into the page.
+- The documentation now says what the code does: the SSRF test sends three loopback addresses and not cloud metadata addresses, and the check for extra fields in a request is not reached from the command line.
+
 ## [1.0.0] - 2026-03-09
 
 ### Added

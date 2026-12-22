@@ -1,214 +1,130 @@
-<div align="center">
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
+    <img src="docs/about/logo.svg" height="84" alt="APIShield">
+  </picture>
+</p>
+<!-- /logo -->
 
-<img src="docs/screenshots/banner.svg" width="100%" alt="APIShield"/>
+# APIShield
 
-<br>
+One Python file that tests a REST API against the ten categories of the [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x00-header/). It writes what it found to a JSON file and an HTML page.
 
-[![Version](https://img.shields.io/badge/version-1.0-00d4ff?style=flat-square)]()
-[![License](https://img.shields.io/badge/license-MIT-00d4ff?style=flat-square)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.8+-00d4ff?style=flat-square&logo=python&logoColor=white)]()
-[![OWASP](https://img.shields.io/badge/OWASP_API-Top_10_2023-00d4ff?style=flat-square)]()
-[![Tests](https://img.shields.io/badge/modules-10-00d4ff?style=flat-square)]()
-[![On-Prem](https://img.shields.io/badge/on--prem-deployable-00d4ff?style=flat-square)]()
+![The HTML report of a sample run, with a score of 45% and 11 findings from 10 tests](docs/report.webp)
 
-**API Security Testing Framework, OWASP API Security Top 10 (2023)**
+The picture is the report of a sample run. The interface and its answers are invented. The same sample is on the [project page](https://siteq8.github.io/APIShield/).
 
-[Quick Start](#quick-start) · [Modules](#test-modules) · [Usage](#usage) · [Reporting](#reporting) · [Architecture](#architecture) · [Contributing](#contributing)
+## Before you run it
 
-</div>
+The tests send POST, PUT, PATCH and DELETE requests, and one of the SQL strings drops a table. An interface with a real weakness can lose data, so use a test copy. Test only interfaces you own or have written permission to test.
 
----
+## Run it
 
-## Overview
-
-APIShield is an open-source API security testing framework that automates detection of all OWASP API Security Top 10 (2023) vulnerability categories. It executes 10 specialized test modules against any REST API, generating JSON and HTML reports with severity classification and actionable remediation guidance.
-
-### Design Principles
-
-- **Lightweight deployment**: Minimal dependencies. Production-ready in minutes, not days.
-- **Standards-aligned**: Every test maps to a specific OWASP API Security Top 10 (2023) category.
-- **On-premises**: Runs entirely on your infrastructure. No data leaves your environment.
-- **Authenticated scanning**: Pass Bearer tokens, API keys, or custom headers for authorized testing.
-- **Selective execution**: Run all 10 modules or target specific OWASP categories.
-- **Actionable output**: Every finding includes severity, risk description, and remediation steps.
-
----
-
-## Quick Start
+It needs Python 3.8 or later and the `requests` library. Everything runs on your machine, and the only address it contacts is the one you give it.
 
 ```bash
 git clone https://github.com/SiteQ8/APIShield.git
 cd APIShield
 pip install requests
 
-# Full scan
-python3 apishield.py -u https://api.example.com
-
-# Authenticated scan
-python3 apishield.py -u https://api.example.com -H "Authorization: Bearer TOKEN"
-
-# Specific endpoints
-python3 apishield.py -u https://api.example.com -e /users,/orders,/admin
-
-# Specific OWASP tests
-python3 apishield.py -u https://api.example.com --tests API1,API4,API8
+python3 apishield.py -u https://api.example.com -e /orders/1042,/checkout
 ```
 
----
-
-## Test Modules
-
-All 10 OWASP API Security Top 10 (2023) categories:
-
-| Module | OWASP ID | Severity | Techniques |
-|--------|----------|----------|------------|
-| **Broken Object Level Authorization** | API1:2023 | CRITICAL | IDOR via numeric ID increment, UUID substitution, MongoDB ObjectID manipulation, response comparison |
-| **Broken Authentication** | API2:2023 | CRITICAL | Weak credential testing (5 common pairs), missing auth on sensitive paths (/admin, /users, /config), token leakage detection |
-| **Broken Object Property Level Authorization** | API3:2023 | HIGH | 16 sensitive field signatures (password, token, ssn, api_key, role), mass assignment via property injection |
-| **Unrestricted Resource Consumption** | API4:2023 | HIGH | 20-request burst (429 detection), rate limit header check, 100KB payload test, pagination bypass (limit=999999) |
-| **Broken Function Level Authorization** | API5:2023 | CRITICAL | 25 admin/debug path probes, HTTP method tampering (GET→DELETE, GET→PUT), privilege escalation detection |
-| **Unrestricted Access to Sensitive Flows** | API6:2023 | MEDIUM | 16 business-critical patterns (purchase, checkout, transfer, OTP), CAPTCHA and CSRF token detection |
-| **Server Side Request Forgery** | API7:2023 | HIGH | 16 URL parameters tested against 3 internal targets (127.0.0.1, AWS IMDS, GCP/Azure metadata), cloud indicator detection |
-| **Security Misconfiguration** | API8:2023 | MEDIUM | CORS origin reflection, 6 security headers, Server/X-Powered-By disclosure, verbose error probing, TRACE/TRACK method detection |
-| **Improper Inventory Management** | API9:2023 | MEDIUM | 50+ endpoint discovery (Swagger, OpenAPI, GraphQL, Actuator, .git, .env, /v1-v3, /beta, /staging), concurrent scanning |
-| **Unsafe Consumption of APIs** | API10:2023 | HIGH | SQL injection (4), NoSQL (3), XSS (2), SSTI (3), command injection (4), path traversal (2), via query params and JSON body |
-
----
-
-## Usage
-
-```
-python3 apishield.py -u URL [OPTIONS]
-
-Required:
-  -u, --url           Base URL of the target API
-
-Options:
-  -e, --endpoints     Comma-separated endpoint paths to test
-  -H, --header        Custom HTTP header (repeatable)
-  --tests             Specific OWASP tests (e.g., API1,API4,API8)
-  --timeout N         Request timeout in seconds (default: 10)
-  --no-verify         Skip TLS certificate verification
-  --version           Display version number
-```
-
-### Examples
+Without `-e` it tries five common paths: `/`, `/api`, `/api/v1`, `/users` and `/api/users`. The first test needs a path with an ID in it, such as `/orders/1042`.
 
 ```bash
-# Full scan with authentication
-python3 apishield.py -u https://api.example.com -H "Authorization: Bearer eyJ..."
+# with a token, or any other header
+python3 apishield.py -u https://api.example.com -e /orders/1042 -H "Authorization: Bearer TOKEN"
 
-# API key authentication
-python3 apishield.py -u https://api.example.com -H "X-API-Key: sk_live_..."
+# two tests only
+python3 apishield.py -u https://api.example.com --tests API4,API8
 
-# Multiple custom headers
-python3 apishield.py -u https://api.example.com \
-  -H "Authorization: Bearer TOKEN" \
-  -H "X-Tenant-ID: acme-corp"
-
-# Test only authentication and rate limiting
-python3 apishield.py -u https://api.example.com --tests API2,API4
-
-# Internal staging API (skip TLS)
-python3 apishield.py -u https://staging.internal:8443 --no-verify
-
-# Custom endpoints with auth
-python3 apishield.py -u https://api.example.com \
-  -e /api/v2/users,/api/v2/orders,/api/v2/admin/settings \
-  -H "Authorization: Bearer TOKEN"
+# an internal test system with its own certificate
+python3 apishield.py -u https://staging.example.com:8443 --no-verify
 ```
 
----
+| Option | What it does |
+|---|---|
+| `-u`, `--url` | Address of the API, required |
+| `-e`, `--endpoints` | Paths to test, separated by commas |
+| `-H`, `--header` | A header to send with each request, can be repeated |
+| `--tests` | The tests to run, all ten if left out |
+| `--timeout` | Seconds to wait for an answer, 10 if left out |
+| `--no-verify` | Accept a certificate that does not check out |
+| `--version` | Print the version and stop |
 
-## Reporting
+## What each test does
 
-Every scan generates two report files in `./apishield_reports/`:
+| Test | Category | What it sends and looks for | Severity |
+|---|---|---|---|
+| API1 | Broken object level authorization | Asks for other IDs in a path that holds one: a number plus 1, minus 1, plus 100 and plus 999, or an invented UUID or ObjectID. A record that comes back is a finding | Critical |
+| API2 | Broken authentication | Tries five common logins on ten usual sign-in paths, and asks for your admin, user, settings, config and private paths without `Authorization` and `X-API-Key` | Critical |
+| API3 | Broken object property level authorization | Reads each JSON answer for 18 field names that should stay on the server, such as `password`, `api_key`, `salary` and `is_admin` | High |
+| API4 | Unrestricted resource consumption | 20 requests in a row, waiting for a 429 or a rate limit header, then a body of 100 KB and a page size of 999,999 | High |
+| API5 | Broken function level authorization | 25 administration and debug paths with GET, POST, PUT and DELETE, then DELETE, PUT and PATCH on your own paths | Critical |
+| API6 | Unrestricted access to sensitive business flows | Picks out paths with one of 17 words such as `checkout`, `transfer` and `otp`, and reports those whose answer has neither a CAPTCHA nor a CSRF header | Medium |
+| API7 | Server side request forgery | Three loopback addresses in 24 parameter names such as `url`, `callback` and `webhook`, reading the answer for signs of an internal page | High |
+| API8 | Security misconfiguration | The origins CORS accepts, six security headers, the `Server` and `X-Powered-By` headers, error pages that say too much, and the TRACE, TRACK and DEBUG methods | Medium |
+| API9 | Improper inventory management | 51 paths that are easily forgotten: API documentation, old versions, debug pages, `.git` and `.env` | Medium |
+| API10 | Unsafe consumption of APIs | Test strings of six kinds (SQL, NoSQL, script, template, command and path) in the query and in a JSON body, reading the answer for an error or an echo | High |
 
-| Format | Contents | Use Case |
-|--------|----------|----------|
-| **JSON** | Structured results with target, timestamp, per-test findings, severity, remediation | CI/CD integration, SIEM ingestion, GRC platforms, automated pipelines |
-| **HTML** | Visual report with color-coded severity, security score, detailed findings | Management review, audit evidence, stakeholder communication |
+## The report
 
-### Security Score
+Both files are saved in `apishield_reports`. Each finding has the path, the risk and a fix. The score is 100 less 5 for each finding, whatever its severity, so use it to compare two runs of one interface and not two interfaces.
 
-Score starts at 100% and deducts 5% per vulnerability found. Color-coded in the summary:
-- **80-100%**: Well secured
-- **60-79%**: Needs improvement
-- **Below 60%**: Critical gaps require immediate attention
+An answer of 200, or a word on a page, can have a good reason. Repeat the request by hand before you report a finding.
 
----
+## Limits
 
-## Architecture
+- Every path you give is read as a GET, so it does not test whether a request to create or change a record accepts extra fields.
+- It does not sign in, renew a token or read an OpenAPI file.
+- It reads REST answers. A GraphQL address is only noticed if it answers.
 
-```
-apishield.py
-├── Session              HTTP client with retry logic, auth, timeout
-├── TestBOLA             API1 — Object-level authorization (IDOR)
-├── TestBrokenAuth       API2 — Authentication weakness detection
-├── TestBOPLA            API3 — Property-level auth (mass assignment)
-├── TestResourceConsumption  API4 — Rate limiting, payload size, pagination
-├── TestBFLA             API5 — Function-level auth (admin endpoint access)
-├── TestSensitiveFlows   API6 — Business flow anti-automation checks
-├── TestSSRF             API7 — Server-side request forgery
-├── TestMisconfig        API8 — CORS, headers, errors, HTTP methods
-├── TestInventory        API9 — Endpoint discovery (50+ paths, concurrent)
-├── TestUnsafeConsumption  API10 — Injection (SQL, NoSQL, XSS, SSTI, cmd)
-└── Reporter             JSON + HTML generation with severity scoring
-```
+To add a test, see [CONTRIBUTING.md](CONTRIBUTING.md). To report a weakness in the tool itself, see [SECURITY.md](SECURITY.md).
 
-### How Each Module Works
+<!-- about -->
+## The author and the book
 
-**API1 (BOLA):** Extracts object IDs from endpoint paths using regex patterns for numeric, UUID, and MongoDB ObjectID formats. Generates alternate IDs and requests resources to detect unauthorized access.
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-**API2 (Auth):** Sends 5 common credential pairs to discovered authentication endpoints. Tests sensitive paths without authentication headers to detect missing access controls.
+APIShield is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-**API3 (BOPLA):** Scans response bodies for 16 sensitive field patterns. Sends POST/PUT requests with admin/role fields to detect mass assignment vulnerabilities.
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The tool follows the OWASP list, so when a new edition comes out the differences show what to revise in the chapter on applications. It adds:
 
-**API4 (Rate Limiting):** Sends 20 rapid sequential requests and checks for 429 responses. Inspects response headers for rate limit indicators. Tests oversized payloads and pagination abuse.
+- The ten risks of an API, each with the request that reveals it (chapter 9, Application Security and Open Banking)
+- What an API gateway should refuse, from a burst of requests to a forgotten path (chapter 11, Security Architecture in Practice)
+- A sample report that shows how a finding is written, with its risk and its fix (chapter 20, Offensive Security and Assurance)
 
-**API5 (BFLA):** Probes 25 common administrative and debug paths with multiple HTTP methods. Tests method tampering by sending destructive methods (DELETE, PUT) to read-only endpoints.
+The [About page](https://siteq8.github.io/APIShield/about/) shows where each of these lands in the book.
 
-**API7 (SSRF):** Injects internal URLs (localhost, cloud IMDS endpoints) through 16 common URL parameter names. Checks response bodies for cloud metadata indicators.
+<br clear="both">
 
-**API9 (Inventory):** Concurrently scans 50+ paths using ThreadPoolExecutor. Categorizes discovered endpoints as documentation, debug, versioning, or sensitive.
+<div dir="rtl">
 
----
+## عن الأداة والكتاب
 
-## Demo data
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-The scan output on the [project page](https://siteq8.github.io/APIShield/) is a hardcoded sample that only shows how the tool works. Every brand, domain and organisation in it is fictional.
+APIShield ملف واحد بلغة Python يختبر واجهات البرمجة على الفئات العشر التي نشرتها OWASP عام 2023، وهو لمن يبني واجهة أو يراجع أمنها.
 
----
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
 
-## Disclaimer
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-APIShield performs active security testing including sending injection payloads, authentication probes, and endpoint discovery requests. **Only use against APIs you own or have explicit written authorization to test.** Unauthorized testing may violate applicable laws and regulations.
+تسير الأداة على قائمة OWASP، فإذا صدرت نسخة جديدة منها دلت الفروق بينهما على ما يراجع في فصل التطبيقات.
 
----
+- مخاطر واجهات البرمجة العشرة، ومع كل منها الطلب الذي يكشفه (الفصل 9، أمن التطبيقات والتطوير الآمن)
+- نموذج تقرير يبين كيف تكتب الملاحظة ومعها خطرها وإصلاحها (الفصل 9، أمن التطبيقات والتطوير الآمن)
+- ما ينبغي أن ترده بوابة الواجهات، من كثرة الطلبات إلى المسارات المنسية (الفصل 13، المعمارية الأمنية)
 
-## Contributing
+في [صفحة عن الأداة](https://siteq8.github.io/APIShield/about/ar/) موضع كل إضافة من فصول الكتاب.
 
-Contributions are accepted for:
+<br clear="both">
 
-- Additional injection payloads and detection signatures
-- OpenAPI/Swagger specification parsing for automatic endpoint discovery
-- OAuth2 and JWT authentication flow automation
-- GraphQL-specific test modules
-- CI/CD integration (exit codes, SARIF output format)
-- Rate limiting evasion detection improvements
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
----
+</div>
+<!-- /about -->
 
 ## License
 
-MIT License, see [LICENSE](LICENSE).
-
----
-
-<div align="center">
-  <sub>APIShield, API Security Testing Framework</sub><br>
-  <sub><a href="https://github.com/SiteQ8">@SiteQ8</a>, Ali AlEnezi</sub><br>
-  <sub>OWASP API Security Top 10 (2023)</sub>
-</div>
+MIT. See [LICENSE](LICENSE).

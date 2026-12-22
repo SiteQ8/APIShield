@@ -1,309 +1,290 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>APIShield — API Security Testing Framework</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='2' fill='%23E03131'/><text x='8' y='12.5' text-anchor='middle' font-size='10' fill='white' font-weight='bold'>A</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APIShield, a test of your API against the OWASP ten</title>
+<meta name="description" content="A single Python file that tests a REST API against the ten categories of the OWASP API Security Top 10 (2023) and writes the findings to a JSON file and an HTML page.">
+<meta name="author" content="Ali AlEnezi">
+<link rel="canonical" href="https://siteq8.github.io/APIShield/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="APIShield">
+<meta property="og:description" content="Tests a REST API against the ten categories of the OWASP API Security Top 10 (2023).">
+<meta property="og:url" content="https://siteq8.github.io/APIShield/">
+<link rel="icon" type="image/svg+xml" href="about/mark.svg">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{
---bg:#FAFAF9;--bg2:#F2F1EE;--surface:#FFFFFF;--ink:#1A1A19;--ink2:#4A4A48;--ink3:#8A8A87;--ink4:#BEBEB9;
---red:#E03131;--red2:#C92A2A;--red-pale:#FFF0F0;--amber:#E67700;--amber-pale:#FFF8E1;--green:#2B8A3E;--green-pale:#EBFBEE;
---border:#E0DFDB;--border2:#D0CFC9;
---serif:'Instrument Serif',Georgia,serif;--mono:'DM Mono',monospace;--sans:'DM Sans',system-ui,sans-serif;
+@font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-latin-400.woff2') format('woff2'); }
+@font-face { font-family: 'Alexandria'; font-weight: 600; font-display: swap; src: url('about/fonts/alexandria-latin-600.woff2') format('woff2'); }
+@font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-arabic-400.woff2') format('woff2'); unicode-range: U+0600-06FF; }
+:root {
+  --paper: #f5f8f6; --deep: #e7eeeb; --card: #fcfdfc;
+  --ink: #10211f; --soft: #465a57; --line: #cfdad6; --edge: #93a8a2;
+  --teal: #0f4c4c; --on: #f5f8f6;
+  --night: #0b2f2f; --night-ink: #dce9e5; --night-soft: #9fbbb4;
+  --critical: #9c1c28; --high: #874700; --medium: #3c5713;
+  --bad: #ffb4a8; --warn: #ffd166; --good: #9fe0b8; --info: #a9d5e8;
+  --face: 'Alexandria', system-ui, sans-serif;
+  --code: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  --margin: clamp(20px, 4vw, 40px); --gap: clamp(40px, 5vw, 72px);
 }
-html{font-size:16px;scroll-behavior:smooth}
-body{font-family:var(--sans);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+* { box-sizing: border-box; }
+html { background: var(--paper); scroll-behavior: smooth; scroll-padding-top: 24px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.65 var(--face); }
+h1, h2, h3, p, ul, ol, dl, dd, figure, pre { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--teal); text-decoration-thickness: 1px; text-underline-offset: .28em; }
+h1, h2, h3 { font-weight: 600; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+h2 { font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); line-height: 1.3; }
+h3 { font-size: 1.0625rem; line-height: 1.5; }
+p { text-wrap: pretty; }
+code, pre { font-family: var(--code); font-size: .9em; }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+.wrap { width: min(1160px, 100% - 2 * var(--margin)); margin-inline: auto; }
+.skip { position: absolute; inset-inline-start: 12px; top: -80px; z-index: 5; padding: 12px 16px; background: var(--teal); color: var(--on); }
+.skip:focus { top: 12px; }
+.intro { max-width: 60ch; margin-top: 12px; color: var(--soft); }
 
-/* Grain texture */
-body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:0.5}
+.top { border-bottom: 1px solid var(--line); background: var(--deep); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; min-height: 76px; padding-block: 12px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); font-weight: 600; font-size: 1.0625rem; text-decoration: none; }
+.top nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
+.nav { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 .9375rem/1.3 var(--face); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.nav:hover { color: var(--teal); text-decoration: underline; }
+.nav:active, .btn:active { opacity: .8; }
 
-.wrap{max-width:1000px;margin:0 auto;padding:0 28px}
+.head { padding-block: clamp(40px, 6vw, 80px); }
+.head .wrap { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 40px var(--gap); align-items: center; }
+h1 { font-size: clamp(2.5rem, 1.6rem + 3vw, 4rem); line-height: 1.15; letter-spacing: -.02em; color: var(--teal); }
+.lead { margin-top: 20px; max-width: 30em; font-size: clamp(1.0625rem, 1rem + .4vw, 1.25rem); line-height: 1.65; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 32px; }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 24px; background: var(--teal); color: var(--on); font-weight: 600; text-decoration: none; }
+.text { display: inline-flex; align-items: center; min-height: 44px; }
+.shot img { width: 100%; border: 1px solid var(--edge); }
+.shot figcaption, .note { margin-top: 12px; font-size: .9375rem; color: var(--soft); }
 
-/* ═══ HEADER BAR ═══ */
-.topbar{border-bottom:2px solid var(--ink);padding:14px 0;display:flex;align-items:center;justify-content:space-between}
-.topbar-brand{font-family:var(--mono);font-size:0.82rem;font-weight:500;color:var(--ink);letter-spacing:2px;text-transform:uppercase}
-.topbar-links{display:flex;gap:20px}
-.topbar-links a{font-family:var(--mono);font-size:0.72rem;color:var(--ink3);text-decoration:none;text-transform:uppercase;letter-spacing:1px;transition:color .12s}
-.topbar-links a:hover{color:var(--red)}
+.part { padding-block: clamp(56px, 7vw, 88px); border-top: 1px solid var(--line); }
+.tinted { background: var(--deep); }
 
-/* ═══ HERO ═══ */
-.hero{padding:80px 0 60px;border-bottom:1px solid var(--border)}
-.hero-eyebrow{font-family:var(--mono);font-size:0.7rem;color:var(--red);text-transform:uppercase;letter-spacing:3px;margin-bottom:16px}
-.hero h1{font-family:var(--serif);font-size:4.5rem;font-weight:400;line-height:1.05;margin-bottom:16px;letter-spacing:-2px}
-.hero h1 em{font-style:italic;color:var(--red)}
-@media(max-width:600px){.hero h1{font-size:2.8rem}}
-.hero-desc{font-size:1.05rem;color:var(--ink2);max-width:520px;line-height:1.75;margin-bottom:32px}
-.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
-.btn-dark{padding:12px 28px;background:var(--ink);color:#fff;border:none;border-radius:4px;font-family:var(--mono);font-size:0.78rem;text-transform:uppercase;letter-spacing:1px;cursor:pointer;text-decoration:none;transition:background .12s}
-.btn-dark:hover{background:var(--red)}
-.btn-ghost{padding:12px 28px;background:transparent;color:var(--ink);border:1.5px solid var(--ink);border-radius:4px;font-family:var(--mono);font-size:0.78rem;text-transform:uppercase;letter-spacing:1px;cursor:pointer;text-decoration:none;transition:all .12s}
-.btn-ghost:hover{border-color:var(--red);color:var(--red)}
+.tests { width: 100%; margin-top: 32px; border-collapse: collapse; }
+.tests th, .tests td { padding: 16px 24px 16px 0; border-top: 1px solid var(--line); text-align: start; vertical-align: top; }
+.tests thead th { padding-block: 0 12px; border: 0; font-weight: 400; font-size: .9375rem; color: var(--soft); }
+.tests tbody tr:last-child > * { border-bottom: 1px solid var(--line); }
+.tests tbody th { width: 30%; font-weight: 600; line-height: 1.5; }
+.tests .id { display: block; font-weight: 400; font-size: .9375rem; color: var(--soft); }
+.tests td:last-child { width: 6.5rem; padding-inline-end: 0; }
+.critical { color: var(--critical); } .high { color: var(--high); } .medium { color: var(--medium); }
 
-/* ═══ STATS STRIP ═══ */
-.stats-strip{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border)}
-@media(max-width:600px){.stats-strip{grid-template-columns:repeat(2,1fr)}}
-.stat-box{padding:32px 0;text-align:center;border-left:1px solid var(--border)}
-.stat-box:first-child{border-left:none}
-.stat-num{font-family:var(--serif);font-size:3.2rem;font-weight:400;color:var(--ink);line-height:1}
-.stat-num.red{color:var(--red)}
-.stat-label{font-family:var(--mono);font-size:0.62rem;color:var(--ink3);text-transform:uppercase;letter-spacing:2px;margin-top:6px}
+.before { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px var(--gap); margin-top: 32px; }
+.before p { margin-top: 4px; }
 
-/* ═══ SECTION ═══ */
-.section{padding:64px 0;border-bottom:1px solid var(--border)}
-.section:last-of-type{border-bottom:none}
-.sec-eyebrow{font-family:var(--mono);font-size:0.62rem;color:var(--red);text-transform:uppercase;letter-spacing:3px;margin-bottom:10px}
-.sec-title{font-family:var(--serif);font-size:2.2rem;font-weight:400;letter-spacing:-0.5px;margin-bottom:8px}
-.sec-desc{font-size:0.92rem;color:var(--ink2);line-height:1.7;max-width:560px;margin-bottom:32px}
+.run { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px var(--gap); margin-top: 32px; align-items: start; }
+pre { padding: 20px 24px; overflow-x: auto; background: var(--night); color: var(--night-ink); font-size: .875rem; line-height: 1.8; tab-size: 2; }
+pre .q { color: var(--night-soft); } pre .bad { color: var(--bad); } pre .warn { color: var(--warn); } pre .good { color: var(--good); } pre .info { color: var(--info); }
+pre + h3, .run p + pre { margin-top: 20px; }
+.run h3 + pre, .run h3 + p { margin-top: 8px; }
+.run h3:not(:first-child) { margin-top: 32px; }
+.options { display: grid; }
+.options div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 4px 20px; padding-block: 12px; border-top: 1px solid var(--line); }
+.options div:last-child { border-bottom: 1px solid var(--line); }
+.options dt { font-family: var(--code); font-size: .875rem; line-height: 1.85; }
 
-/* ═══ OWASP MODULES ═══ */
-.modules{display:flex;flex-direction:column;gap:0}
-.mod-row{display:grid;grid-template-columns:80px 1fr;gap:0;border-top:1px solid var(--border);transition:background .1s}
-.mod-row:hover{background:var(--bg2)}
-.mod-id{padding:20px 0;font-family:var(--mono);font-size:0.72rem;font-weight:500;color:var(--ink3);border-left:3px solid transparent;padding-left:16px}
-.mod-row:hover .mod-id{border-left-color:var(--red);color:var(--red)}
-.mod-body{padding:20px 0 20px 0;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}
-.mod-name{font-family:var(--sans);font-size:0.92rem;font-weight:600;margin-bottom:3px}
-.mod-desc{font-size:0.78rem;color:var(--ink2);line-height:1.6}
-.mod-tech{font-family:var(--mono);font-size:0.62rem;color:var(--ink3);margin-top:6px}
-.sev{font-family:var(--mono);font-size:0.58rem;font-weight:500;text-transform:uppercase;letter-spacing:1.5px;padding:4px 10px;border-radius:2px;white-space:nowrap}
-.sev-c{background:var(--red-pale);color:var(--red);border:1px solid #f5c6c6}
-.sev-h{background:var(--amber-pale);color:var(--amber);border:1px solid #f5dfa6}
-.sev-m{background:var(--green-pale);color:var(--green);border:1px solid #b2dfb5}
+.prints { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px var(--gap); align-items: start; }
+.prints p + p { margin-top: 16px; }
 
-/* ═══ TERMINAL ═══ */
-.terminal{background:var(--ink);border-radius:8px;overflow:hidden;margin:0 auto;box-shadow:0 20px 60px rgba(0,0,0,0.12)}
-.term-bar{padding:10px 16px;display:flex;align-items:center;gap:6px;background:#252524}
-.term-dot{width:10px;height:10px;border-radius:50%}
-.term-body{padding:20px;font-family:var(--mono);font-size:0.68rem;line-height:1.9;color:#A0A09C;overflow-x:auto;white-space:pre}
-.t-w{color:#E8E8E4;font-weight:500}.t-r{color:#FF6B6B}.t-g{color:#51CF66}.t-y{color:#FFD43B}.t-c{color:#66D9EF}
+.foot { padding-block: 40px; border-top: 1px solid var(--line); background: var(--deep); font-size: .9375rem; }
+.foot .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px var(--gap); align-items: start; }
+.foot p { max-width: 68ch; color: var(--soft); }
+.foot ul { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.foot li a { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* ═══ CODE BLOCK ═══ */
-.codeblock{background:var(--ink);border-radius:8px;padding:24px;font-family:var(--mono);font-size:0.75rem;color:#A0A09C;line-height:1.9;overflow-x:auto}
-.codeblock .cm{color:#666}.codeblock .kw{color:#66D9EF}
-
-/* ═══ PARAMS TABLE ═══ */
-.params{width:100%;font-size:0.82rem;border-collapse:collapse}
-.params th{text-align:left;padding:10px 0;font-family:var(--mono);font-size:0.62rem;color:var(--ink3);text-transform:uppercase;letter-spacing:2px;border-bottom:2px solid var(--ink)}
-.params td{padding:12px 0;border-bottom:1px solid var(--border);color:var(--ink2)}
-.params td:first-child{font-family:var(--mono);font-weight:500;color:var(--ink)}
-.params tr:last-child td{border-bottom:none}
-
-/* ═══ TWO-COL ═══ */
-.two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-@media(max-width:700px){.two-col{grid-template-columns:1fr}}
-.report-card{padding:32px;border:1.5px solid var(--border);border-radius:6px;transition:border-color .12s}
-.report-card:hover{border-color:var(--red)}
-.report-card h3{font-family:var(--mono);font-size:1.4rem;font-weight:500;margin-bottom:8px}
-.report-card p{font-size:0.82rem;color:var(--ink2);line-height:1.65}
-
-/* ═══ ARCHITECTURE ═══ */
-.arch-tree{font-family:var(--mono);font-size:0.72rem;line-height:1.8;color:var(--ink2);padding:28px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;overflow-x:auto;white-space:pre}
-.arch-tree .h{color:var(--ink);font-weight:500}.arch-tree .r{color:var(--red)}
-
-/* ═══ FOOTER ═══ */
-.footer{padding:48px 0;text-align:center;border-top:2px solid var(--ink);margin-top:64px}
-.footer-brand{font-family:var(--serif);font-size:1.8rem;font-style:italic;color:var(--ink);margin-bottom:8px}
-.footer-sub{font-family:var(--mono);font-size:0.65rem;color:var(--ink3);text-transform:uppercase;letter-spacing:2px}
-.footer-links{margin-top:16px;display:flex;gap:20px;justify-content:center}
-.footer-links a{font-family:var(--mono);font-size:0.68rem;color:var(--ink3);text-decoration:none;text-transform:uppercase;letter-spacing:1px}
-.footer-links a:hover{color:var(--red)}
+@media (max-width: 940px) {
+  .head .wrap, .run, .prints { grid-template-columns: minmax(0, 1fr); }
+  .foot .wrap { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .before { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .tests thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tests, .tests tbody, .tests tr, .tests th, .tests td { display: block; width: auto; }
+  .tests tbody th { width: auto; padding: 20px 0 0; }
+  .tests td { padding: 4px 0 0; border: 0; }
+  .tests td:last-child { width: auto; padding-bottom: 20px; }
+  .tests tbody tr:last-child > * { border-bottom: 0; }
+  .tests tbody tr:last-child { border-bottom: 1px solid var(--line); }
+  .options div { grid-template-columns: minmax(0, 1fr); }
+  .top nav { gap: 0 20px; }
+  .nav.in { display: none; }
+  pre { padding: 16px; font-size: .8125rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
+<meta property="og:image" content="https://siteq8.github.io/APIShield/about/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="about/guide.css">
 </head>
 <body>
-
-<div class="wrap">
-
-<!-- TOPBAR -->
-<div class="topbar">
-    <div class="topbar-brand">APIShield</div>
-    <div class="topbar-links">
-        <a href="https://github.com/SiteQ8/APIShield">Source</a>
-        <a href="https://github.com/SiteQ8/APIShield/issues">Issues</a>
-        <a href="https://owasp.org/API-Security/editions/2023/en/0x00-header/">OWASP Ref</a>
-    </div>
-</div>
-
-<!-- HERO -->
-<div class="hero">
-    <div class="hero-eyebrow">OWASP API Security Top 10 — 2023</div>
-    <h1>API Security<br>Testing <em>Framework</em></h1>
-    <div class="hero-desc">10 automated test modules that scan REST APIs for authentication flaws, injection vulnerabilities, SSRF, misconfigurations, and authorization bypasses. Open source. On-premises deployable.</div>
-    <div class="hero-actions">
-        <a class="btn-dark" href="https://github.com/SiteQ8/APIShield">View Repository</a>
-        <a class="btn-ghost" href="https://raw.githubusercontent.com/SiteQ8/APIShield/main/apishield.py">Download</a>
-    </div>
-</div>
-
-<!-- STATS -->
-<div class="stats-strip">
-    <div class="stat-box"><div class="stat-num red">10</div><div class="stat-label">OWASP Modules</div></div>
-    <div class="stat-box"><div class="stat-num">50+</div><div class="stat-label">Endpoint Discovery</div></div>
-    <div class="stat-box"><div class="stat-num">6</div><div class="stat-label">Injection Types</div></div>
-    <div class="stat-box"><div class="stat-num">2</div><div class="stat-label">Report Formats</div></div>
-</div>
-
-<!-- TERMINAL -->
-<div class="section">
-    <div class="sec-eyebrow">Live Output</div>
-    <div class="sec-title">Scan in action</div>
-    <div class="sec-desc">Authenticated scan against a target API. Color-coded findings with severity classification and per-check remediation.</div>
-    <p class="demo-note" style="font-size:0.82rem;color:var(--ink2);line-height:1.6;max-width:560px;margin:-16px 0 20px;padding:8px 12px;border-left:3px solid var(--red);background:var(--surface)"><strong>Demo data:</strong> the results shown here are hardcoded samples that only show how the tool works. Every brand, domain and organisation in them is fictional.</p>
-    <div class="terminal">
-        <div class="term-bar">
-            <div class="term-dot" style="background:#FF5F57"></div>
-            <div class="term-dot" style="background:#FEBC2E"></div>
-            <div class="term-dot" style="background:#28C840"></div>
-        </div>
-        <div class="term-body"><span class="t-c">$</span> <span class="t-w">python3 apishield.py -u https://api.example.com -H "Authorization: Bearer eyJ..."</span>
-
-  <span class="t-g">[PASS]</span> Target: https://api.example.com — Status: 200
-
-<span class="t-w">═══════════════════════════════════════════════════════════</span>
-  <span class="t-c">[INFO]</span> API1:2023 — Broken Object Level Authorization (BOLA)
-  <span class="t-r">[VULN]</span> /api/users/124 returned 200 with manipulated ID
-  <span class="t-g">[PASS]</span> /api/orders/999 properly returned 403
-
-<span class="t-w">═══════════════════════════════════════════════════════════</span>
-  <span class="t-c">[INFO]</span> API4:2023 — Unrestricted Resource Consumption
-  <span class="t-r">[VULN]</span> No rate limiting detected on /api/users (20 requests)
-  <span class="t-y">[WARN]</span> Large payload (100KB) accepted at /api/users
-
-<span class="t-w">═══════════════════════════════════════════════════════════</span>
-  <span class="t-c">[INFO]</span> API8:2023 — Security Misconfiguration
-  <span class="t-r">[VULN]</span> CORS misconfiguration: Access-Control-Allow-Origin: *
-  <span class="t-y">[WARN]</span> Missing: Strict-Transport-Security
-  <span class="t-y">[WARN]</span> Server header discloses: nginx/1.24.0
-
-<span class="t-w">═══════════════════════════════════════════════════════════</span>
-  <span class="t-c">[INFO]</span> API9:2023 — Improper Inventory Management
-  <span class="t-r">[VULN]</span> Exposed: /swagger.json [documentation]
-  <span class="t-r">[VULN]</span> Exposed: /actuator/health [debug]
-
-<span class="t-w">═══════════════════════════════════════════════════════════</span>
-  APIShield Scan Complete
-  Target:          https://api.example.com
-  Tests:           10
-  Vulnerabilities: <span class="t-r">11</span>
-  Score:           <span class="t-r">45%</span>
-  Reports:         ./apishield_reports/
-<span class="t-w">═══════════════════════════════════════════════════════════</span></div>
-    </div>
-</div>
-
-<!-- MODULES -->
-<div class="section">
-    <div class="sec-eyebrow">Test Coverage</div>
-    <div class="sec-title">10 OWASP modules</div>
-    <div class="sec-desc">Each module targets a specific OWASP API Security Top 10 (2023) category. Every finding includes severity, risk description, and remediation guidance.</div>
-    <div class="modules">
-        <div class="mod-row"><div class="mod-id">API1</div><div class="mod-body"><div><div class="mod-name">Broken Object Level Authorization</div><div class="mod-desc">Manipulates object identifiers — numeric increment, UUID substitution, MongoDB ObjectID — to detect IDOR vulnerabilities where resources belonging to other users are accessible.</div><div class="mod-tech">Techniques: ID manipulation, response diffing, 403 vs 200 analysis</div></div><span class="sev sev-c">Critical</span></div></div>
-        <div class="mod-row"><div class="mod-id">API2</div><div class="mod-body"><div><div class="mod-name">Broken Authentication</div><div class="mod-desc">Probes login endpoints with common credential pairs, detects missing authentication on sensitive paths, and identifies token leakage in API responses.</div><div class="mod-tech">Techniques: 5 credential pairs, auth bypass, token detection in response body</div></div><span class="sev sev-c">Critical</span></div></div>
-        <div class="mod-row"><div class="mod-id">API3</div><div class="mod-body"><div><div class="mod-name">Broken Object Property Level Authorization</div><div class="mod-desc">Scans responses for 16 sensitive field patterns (password, token, ssn, api_key, role). Tests writable endpoints for mass assignment by injecting privilege-escalation properties.</div><div class="mod-tech">Techniques: 16 field signatures, role/admin injection, mass assignment</div></div><span class="sev sev-h">High</span></div></div>
-        <div class="mod-row"><div class="mod-id">API4</div><div class="mod-body"><div><div class="mod-name">Unrestricted Resource Consumption</div><div class="mod-desc">Sends 20 rapid requests to detect missing rate limiting. Checks for rate limit headers, tests 100KB payload acceptance, and probes pagination bypass with limit=999999.</div><div class="mod-tech">Techniques: Burst testing, header analysis, payload size, pagination abuse</div></div><span class="sev sev-h">High</span></div></div>
-        <div class="mod-row"><div class="mod-id">API5</div><div class="mod-body"><div><div class="mod-name">Broken Function Level Authorization</div><div class="mod-desc">Discovers accessible admin and debug endpoints across 25 common paths. Tests HTTP method tampering — sending DELETE and PUT to GET-only endpoints to detect missing method restrictions.</div><div class="mod-tech">Techniques: 25 admin paths, method tampering (GET/PUT/DELETE/PATCH)</div></div><span class="sev sev-c">Critical</span></div></div>
-        <div class="mod-row"><div class="mod-id">API6</div><div class="mod-body"><div><div class="mod-name">Unrestricted Access to Sensitive Flows</div><div class="mod-desc">Identifies business-critical operations (purchase, transfer, registration, OTP, password reset) and checks for CAPTCHA, CSRF tokens, or step-up authentication controls.</div><div class="mod-tech">Techniques: 16 sensitive flow patterns, CAPTCHA/CSRF detection</div></div><span class="sev sev-m">Medium</span></div></div>
-        <div class="mod-row"><div class="mod-id">API7</div><div class="mod-body"><div><div class="mod-name">Server Side Request Forgery</div><div class="mod-desc">Injects internal targets (localhost, AWS IMDS 169.254.169.254, GCP and Azure metadata) through 16 URL parameter names. Detects cloud metadata indicators in responses.</div><div class="mod-tech">Techniques: 16 URL params × 3 cloud targets, IMDS indicator detection</div></div><span class="sev sev-h">High</span></div></div>
-        <div class="mod-row"><div class="mod-id">API8</div><div class="mod-body"><div><div class="mod-name">Security Misconfiguration</div><div class="mod-desc">Audits CORS policy (wildcard, origin reflection), 6 security headers, server version disclosure, verbose error responses with stack traces, and dangerous HTTP methods (TRACE/TRACK).</div><div class="mod-tech">Techniques: CORS origin test, 6 headers, error probing, method audit</div></div><span class="sev sev-m">Medium</span></div></div>
-        <div class="mod-row"><div class="mod-id">API9</div><div class="mod-body"><div><div class="mod-name">Improper Inventory Management</div><div class="mod-desc">Concurrently scans 50+ paths for exposed Swagger/OpenAPI docs, GraphQL endpoints, Spring Boot Actuator, .git/.env files, and legacy API versions (/v1, /v2, /beta, /staging).</div><div class="mod-tech">Techniques: 50+ path brute, concurrent scanning, endpoint classification</div></div><span class="sev sev-m">Medium</span></div></div>
-        <div class="mod-row"><div class="mod-id">API10</div><div class="mod-body"><div><div class="mod-name">Unsafe Consumption of APIs</div><div class="mod-desc">Sends injection payloads through query parameters and JSON body — SQL (4 payloads), NoSQL (3), XSS (2), SSTI (3), command injection (4), and path traversal (2). Matches response indicators per category.</div><div class="mod-tech">Techniques: 18 payloads across 6 injection categories, dual vector (params + body)</div></div><span class="sev sev-h">High</span></div></div>
-    </div>
-</div>
-
-<!-- DEPLOYMENT -->
-<div class="section">
-    <div class="sec-eyebrow">Deployment</div>
-    <div class="sec-title">Quick start</div>
-    <div class="sec-desc">Python 3.8+ with the requests library. No API keys, cloud services, or external accounts required.</div>
-    <div class="codeblock"><span class="cm"># Install</span>
-<span class="kw">git clone https://github.com/SiteQ8/APIShield.git</span>
-<span class="kw">cd APIShield && pip install requests</span>
-
-<span class="cm"># Full OWASP scan</span>
-<span class="kw">python3 apishield.py -u https://api.example.com</span>
-
-<span class="cm"># Authenticated scan</span>
-<span class="kw">python3 apishield.py -u https://api.example.com -H "Authorization: Bearer TOKEN"</span>
-
-<span class="cm"># Target specific endpoints</span>
-<span class="kw">python3 apishield.py -u https://api.example.com -e /users,/orders,/admin</span>
-
-<span class="cm"># Run only specific OWASP categories</span>
-<span class="kw">python3 apishield.py -u https://api.example.com --tests API1,API4,API8</span>
-
-<span class="cm"># Internal API (skip TLS verification)</span>
-<span class="kw">python3 apishield.py -u https://staging.internal:8443 --no-verify</span></div>
-</div>
-
-<!-- PARAMETERS -->
-<div class="section">
-    <div class="sec-eyebrow">Reference</div>
-    <div class="sec-title">Parameters</div>
-    <table class="params">
-        <thead><tr><th>Flag</th><th>Description</th></tr></thead>
-        <tbody>
-            <tr><td>-u, --url</td><td>Base URL of the target API (required)</td></tr>
-            <tr><td>-e, --endpoints</td><td>Comma-separated paths to test (e.g., /users,/orders)</td></tr>
-            <tr><td>-H, --header</td><td>Custom HTTP header — repeatable (e.g., "Authorization: Bearer token")</td></tr>
-            <tr><td>--tests</td><td>Specific OWASP categories to run (e.g., API1,API4,API8)</td></tr>
-            <tr><td>--timeout</td><td>Request timeout in seconds (default: 10)</td></tr>
-            <tr><td>--no-verify</td><td>Skip TLS certificate verification</td></tr>
-            <tr><td>--version</td><td>Display version and exit</td></tr>
-        </tbody>
-    </table>
-</div>
-
-<!-- REPORTING -->
-<div class="section">
-    <div class="sec-eyebrow">Output</div>
-    <div class="sec-title">Reporting</div>
-    <div class="sec-desc">Every scan generates two report formats automatically. Each finding includes severity, risk description, and actionable remediation.</div>
-    <div class="two-col">
-        <div class="report-card">
-            <h3>JSON</h3>
-            <p>Structured data with full metadata, per-test findings, severity levels, and remediation steps. Designed for CI/CD pipeline integration, SIEM ingestion, and GRC platform import.</p>
-        </div>
-        <div class="report-card">
-            <h3>HTML</h3>
-            <p>Visual report with color-coded severity, compliance score, and finding details. Suitable for management review, audit evidence, and stakeholder communication.</p>
-        </div>
-    </div>
-</div>
-
-<!-- ARCHITECTURE -->
-<div class="section">
-    <div class="sec-eyebrow">Internals</div>
-    <div class="sec-title">Architecture</div>
-    <div class="arch-tree"><span class="h">apishield.py</span>
-<span class="r">├──</span> <span class="h">Session</span>              HTTP client — retry logic, auth propagation, timeout
-<span class="r">├──</span> <span class="h">TestBOLA</span>             API1  Broken Object Level Authorization
-<span class="r">├──</span> <span class="h">TestBrokenAuth</span>       API2  Broken Authentication
-<span class="r">├──</span> <span class="h">TestBOPLA</span>            API3  Object Property Level Authorization
-<span class="r">├──</span> <span class="h">TestResourceConsump</span>  API4  Unrestricted Resource Consumption
-<span class="r">├──</span> <span class="h">TestBFLA</span>             API5  Broken Function Level Authorization
-<span class="r">├──</span> <span class="h">TestSensitiveFlows</span>   API6  Sensitive Business Flows
-<span class="r">├──</span> <span class="h">TestSSRF</span>             API7  Server Side Request Forgery
-<span class="r">├──</span> <span class="h">TestMisconfig</span>        API8  Security Misconfiguration
-<span class="r">├──</span> <span class="h">TestInventory</span>        API9  Improper Inventory Management
-<span class="r">├──</span> <span class="h">TestUnsafeConsump</span>    API10 Unsafe Consumption of APIs
-<span class="r">└──</span> <span class="h">Reporter</span>             JSON + HTML generation with scoring</div>
-</div>
-
-</div>
-
-<!-- FOOTER -->
-<div class="footer">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="about/mark.svg" width="40" height="40" alt=""><span>APIShield</span></a>
+    <nav aria-label="Main">
+      <a class="nav in" href="#tests">The ten tests</a>
+      <a class="nav in" href="#run">Run it</a>
+      <a class="nav sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a>
+      <a class="nav" href="https://github.com/SiteQ8/APIShield">GitHub</a>
+      <button type="button" class="nav sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="head">
     <div class="wrap">
-        <div class="footer-brand">APIShield</div>
-        <div class="footer-sub">API Security Testing Framework — OWASP API Top 10 (2023)</div>
-        <div class="footer-links">
-            <a href="https://github.com/SiteQ8/APIShield">GitHub</a>
-            <a href="https://github.com/SiteQ8">@SiteQ8</a> — Ali AlEnezi
-            <a href="https://github.com/SiteQ8/APIShield/blob/main/LICENSE">MIT License</a>
-        </div>
+      <div>
+        <h1>APIShield</h1>
+        <p class="lead">One Python file that tests a REST API against the ten categories of the OWASP API Security Top 10 (2023), then writes what it found to a JSON file and an HTML page.</p>
+        <p class="actions"><a class="btn" href="#run">How to run it</a> <a class="text" href="https://raw.githubusercontent.com/SiteQ8/APIShield/main/apishield.py">Download apishield.py</a></p>
+      </div>
+      <figure class="shot" id="report">
+        <img src="report.webp" width="1100" height="752" alt="The HTML report: a score of 45%, 11 findings from 10 tests, then each test with its severity and findings. The first finding is a record that answers under a different ID, with its path and a fix.">
+        <figcaption>The report of a sample run. The interface and its answers are invented.</figcaption>
+      </figure>
     </div>
-</div>
+  </section>
+
+  <section class="part tinted" id="tests" aria-labelledby="tests-h">
+    <div class="wrap">
+      <h2 id="tests-h">The ten tests</h2>
+      <p class="intro">Each test covers one category of the list. This is what it sends, and what it looks for in the answer.</p>
+      <table class="tests">
+        <thead><tr><th scope="col">Category</th><th scope="col">What the test does</th><th scope="col">Severity</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><span class="id">API1</span> Broken object level authorization</th><td>When a path holds an ID it asks for others: the numbers next to it and further on, or an invented UUID or ObjectID. A record that comes back is a finding.</td><td class="critical">Critical</td></tr>
+          <tr><th scope="row"><span class="id">API2</span> Broken authentication</th><td>Tries five common logins, such as admin and admin, on ten usual sign-in paths. It also asks for your admin, user and settings paths without the keys you gave it.</td><td class="critical">Critical</td></tr>
+          <tr><th scope="row"><span class="id">API3</span> Broken object property level authorization</th><td>Reads each JSON answer for 18 field names that should stay on the server, such as password, api_key, salary and is_admin.</td><td class="high">High</td></tr>
+          <tr><th scope="row"><span class="id">API4</span> Unrestricted resource consumption</th><td>Sends 20 requests in a row and waits for a 429 or a rate limit header, then a body of 100 KB and a page size of 999,999.</td><td class="high">High</td></tr>
+          <tr><th scope="row"><span class="id">API5</span> Broken function level authorization</th><td>Asks for 25 administration and debug paths with GET, POST, PUT and DELETE, then tries DELETE, PUT and PATCH on your own paths.</td><td class="critical">Critical</td></tr>
+          <tr><th scope="row"><span class="id">API6</span> Unrestricted access to sensitive business flows</th><td>Picks out paths such as checkout, transfer and otp, and reports those whose answer has neither a CAPTCHA nor a CSRF header.</td><td class="medium">Medium</td></tr>
+          <tr><th scope="row"><span class="id">API7</span> Server side request forgery</th><td>Puts three loopback addresses into 24 parameter names, such as url, callback and webhook, and reads the answer for signs of an internal page.</td><td class="high">High</td></tr>
+          <tr><th scope="row"><span class="id">API8</span> Security misconfiguration</th><td>Checks which origins CORS accepts, six security headers, the Server and X-Powered-By headers, error pages that say too much, and the TRACE, TRACK and DEBUG methods.</td><td class="medium">Medium</td></tr>
+          <tr><th scope="row"><span class="id">API9</span> Improper inventory management</th><td>Looks for 51 paths that are easily forgotten: API documentation, old versions, debug pages, .git and .env.</td><td class="medium">Medium</td></tr>
+          <tr><th scope="row"><span class="id">API10</span> Unsafe consumption of APIs</th><td>Sends test strings of six kinds (SQL, NoSQL, script, template, command and path) in the query and in a JSON body, and reads the answer for an error or an echo.</td><td class="high">High</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="part" id="before" aria-labelledby="before-h">
+    <div class="wrap">
+      <h2 id="before-h">Before you run it</h2>
+      <div class="before">
+        <div><h3>Use a test copy</h3><p>The tests send POST, PUT, PATCH and DELETE, and one of the SQL strings drops a table. An interface with a real weakness can lose data.</p></div>
+        <div><h3>Give it your paths</h3><p>Without <code>-e</code> it tries five common ones, from <code>/</code> to <code>/api/users</code>. The first test needs a path with an ID in it, such as <code>/orders/1042</code>.</p></div>
+        <div><h3>Check every finding</h3><p>An answer of 200, or a word on a page, can have a good reason. Repeat the request by hand before you report it.</p></div>
+        <div><h3>Know what it leaves out</h3><p>It reads every path as a GET, so it does not test whether a request to create or change a record accepts extra fields.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="part tinted" id="run" aria-labelledby="run-h">
+    <div class="wrap">
+      <h2 id="run-h">Run it</h2>
+      <p class="intro">It needs Python 3.8 or later and the requests library. Everything runs on your machine, and the only address it contacts is the one you give it.</p>
+      <div class="run">
+        <div>
+          <pre tabindex="0" aria-label="Commands to install and run"><code>git clone https://github.com/SiteQ8/APIShield.git
+cd APIShield
+pip install requests
+python3 apishield.py -u https://api.example.com \
+  -e /orders/1042,/checkout</code></pre>
+          <h3>With a token</h3>
+          <pre tabindex="0" aria-label="Command with a token"><code>python3 apishield.py -u https://api.example.com \
+  -e /orders/1042 -H "Authorization: Bearer TOKEN"</code></pre>
+          <h3>Two tests only</h3>
+          <pre tabindex="0" aria-label="Command for two tests"><code>python3 apishield.py -u https://api.example.com --tests API4,API8</code></pre>
+        </div>
+        <dl class="options">
+          <div><dt>-u, --url</dt><dd>Address of the API, required</dd></div>
+          <div><dt>-e, --endpoints</dt><dd>Paths to test, separated by commas</dd></div>
+          <div><dt>-H, --header</dt><dd>A header to send with each request, can be repeated</dd></div>
+          <div><dt>--tests</dt><dd>The tests to run, all ten if left out</dd></div>
+          <div><dt>--timeout</dt><dd>Seconds to wait for an answer, 10 if left out</dd></div>
+          <div><dt>--no-verify</dt><dd>Accept a certificate that does not check out, for internal test systems</dd></div>
+          <div><dt>--version</dt><dd>Print the version and stop</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="part" id="prints" aria-labelledby="prints-h">
+    <div class="wrap prints">
+      <div>
+        <h2 id="prints-h">What it prints</h2>
+        <p class="intro">Each line opens with its result, so a run can be read while it goes. These lines come from the sample run above.</p>
+        <p class="intro">Both files are saved in <code>apishield_reports</code>. The score is 100 less 5 for each finding, whatever its severity, so use it to compare two runs of one interface and not two interfaces.</p>
+      </div>
+      <pre tabindex="0" aria-label="Sample of the output"><code><span class="good">[PASS]</span> Target: https://api.example.com, status 200
+
+<span class="info">[INFO]</span> API1:2023 Broken Object Level Authorization (BOLA)
+<span class="bad">[VULN]</span> BOLA: /orders/1043 returned 200 with different ID
+<span class="good">[PASS]</span> BOLA: /orders/1041 properly returned 403
+
+<span class="info">[INFO]</span> API4:2023 Unrestricted Resource Consumption
+<span class="good">[PASS]</span> Rate limiting present on /orders/1042
+
+<span class="info">[INFO]</span> API8:2023 Security Misconfiguration
+<span class="bad">[VULN]</span> CORS misconfiguration: Access-Control-Allow-Origin: *
+<span class="warn">[WARN]</span> Missing header: Strict-Transport-Security
+<span class="warn">[WARN]</span> Server disclosed: nginx
+
+  Tests Executed:  10
+  Vulnerabilities: 11
+  Security Score:  45%</code></pre>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <p>APIShield is by <a href="https://3li.info">Ali AlEnezi</a> and does not represent OWASP. Use it only on interfaces you own or have written permission to test.</p>
+    <ul>
+      <li><a href="https://owasp.org/API-Security/editions/2023/en/0x00-header/">The OWASP list</a></li>
+      <li><a href="https://github.com/SiteQ8/APIShield/issues">Report a fault</a></li>
+      <li><a href="https://github.com/SiteQ8/APIShield/blob/main/LICENSE">MIT licence</a></li>
+    </ul>
+  </div>
+</footer>
+<!-- guide -->
+<dialog class="sq sq-notice" id="sq-notice" aria-labelledby="sq-nh" aria-describedby="sq-np">
+  <div class="sq-in">
+    <img src="about/mark.svg" width="52" height="52" alt="">
+    <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">APIShield عمل مستقل لعلي العنزي ولا يمثل OWASP، وهو يرسل طلبات قد تغير البيانات أو تحذفها، فلا تستخدمه إلا على واجهات تملكها أو لديك إذن خطي باختبارها.</span><span data-l="en" lang="en" dir="ltr">APIShield is independent work by Ali AlEnezi and does not represent OWASP. It sends requests that can change or delete data, so use it only on interfaces you own or have written permission to test.</span></p>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
+      <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
+      <button type="button" class="sq-text" data-sq-lang><span data-l="ar" lang="ar" dir="rtl">English</span><span data-l="en" lang="en" dir="ltr">العربية</span></button>
+    </div>
+  </div>
+</dialog>
+<dialog class="sq sq-tour" id="sq-tour" aria-label="جولة في الأداة | A tour of the tool">
+  <div class="sq-ring" aria-hidden="true"></div>
+  <div class="sq-card">
+    <p class="sq-n"></p>
+    <div aria-live="polite">
+      <div class="sq-step" data-at="#report" hidden><h2><span data-l="ar" lang="ar" dir="rtl">نموذج من التقرير</span><span data-l="en" lang="en" dir="ltr">A sample report</span></h2><p><span data-l="ar" lang="ar" dir="rtl">هذا ما تخرج به في النهاية، كل ملاحظة ومعها مسارها وخطرها وطريقة إصلاحها.</span><span data-l="en" lang="en" dir="ltr">This is what you end up with: each finding with its path, its risk and a fix.</span></p></div>
+      <div class="sq-step" data-at="#tests" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الاختبارات العشرة</span><span data-l="en" lang="en" dir="ltr">The ten tests</span></h2><p><span data-l="ar" lang="ar" dir="rtl">اقرأ ما يرسله كل اختبار قبل أن توجهه إلى أي واجهة.</span><span data-l="en" lang="en" dir="ltr">Read what each test sends before you point it at an interface.</span></p></div>
+      <div class="sq-step" data-at="#before" hidden><h2><span data-l="ar" lang="ar" dir="rtl">قبل التشغيل</span><span data-l="en" lang="en" dir="ltr">Before you run it</span></h2><p><span data-l="ar" lang="ar" dir="rtl">بعض الطلبات يغير البيانات، لذلك ابدأ بنسخة تجريبية من النظام.</span><span data-l="en" lang="en" dir="ltr">Some of the requests change data, so begin with a test copy of the system.</span></p></div>
+      <div class="sq-step" data-at="#run" hidden><h2><span data-l="ar" lang="ar" dir="rtl">التشغيل</span><span data-l="en" lang="en" dir="ltr">Run it</span></h2><p><span data-l="ar" lang="ar" dir="rtl">انسخ الأوامر، ثم ضع عنوان واجهتك ومساراتها في آخرها.</span><span data-l="en" lang="en" dir="ltr">Copy the commands, then put your own address and paths in the last one.</span></p></div>
+      <div class="sq-step" data-at="#prints" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما يطبعه</span><span data-l="en" lang="en" dir="ltr">What it prints</span></h2><p><span data-l="ar" lang="ar" dir="rtl">يبدأ كل سطر بنتيجته، فتقرأ الفحص وهو يعمل.</span><span data-l="en" lang="en" dir="ltr">Each line opens with its result, so you can read the run while it goes.</span></p></div>
+    </div>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-next><span class="more"><span data-l="ar" lang="ar" dir="rtl">التالي</span><span data-l="en" lang="en" dir="ltr">Next</span></span><span class="last"><span data-l="ar" lang="ar" dir="rtl">إنهاء</span><span data-l="en" lang="en" dir="ltr">Done</span></span></button>
+      <button type="button" class="sq-text" data-back><span data-l="ar" lang="ar" dir="rtl">السابق</span><span data-l="en" lang="en" dir="ltr">Back</span></button>
+      <button type="button" class="sq-text" data-end><span data-l="ar" lang="ar" dir="rtl">إنهاء الجولة</span><span data-l="en" lang="en" dir="ltr">End the tour</span></button>
+    </div>
+  </div>
+</dialog>
+<script src="about/guide.js" data-key="apishield-notice" defer></script>
+<!-- /guide -->
 </body>
 </html>
