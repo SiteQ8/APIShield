@@ -125,7 +125,7 @@ class TestBOLA:
                     for test_id in test_ids:
                         test_path = path[:match.start(1)] + test_id + path[match.end(1):]
                         resp = session.get(test_path)
-                        if resp and resp.status_code == 200:
+                        if resp is not None and resp.status_code == 200:
                             results["findings"].append({
                                 "endpoint": test_path,
                                 "original_id": original_id,
@@ -135,7 +135,7 @@ class TestBOLA:
                                 "remediation": "Implement object-level authorization checks on every request"
                             })
                             log(f"BOLA: {test_path} returned 200 with different ID", "vuln")
-                        elif resp and resp.status_code == 403:
+                        elif resp is not None and resp.status_code == 403:
                             log(f"BOLA: {test_path} properly returned 403", "pass")
 
         if not results["findings"]:
@@ -164,7 +164,7 @@ class TestBrokenAuth:
         for ep in auth_endpoints:
             # Test without auth
             resp = session.get(ep)
-            if resp and resp.status_code not in [404, 405]:
+            if resp is not None and resp.status_code not in [404, 405]:
                 log(f"Auth endpoint found: {ep} ({resp.status_code})", "data")
 
             # Test weak credentials
@@ -178,7 +178,7 @@ class TestBrokenAuth:
 
             for cred in weak_creds:
                 resp = session.post(ep, json=cred)
-                if resp and resp.status_code == 200:
+                if resp is not None and resp.status_code == 200:
                     try:
                         body = resp.json()
                         if any(k in body for k in ['token', 'access_token', 'jwt', 'session', 'key']):
@@ -201,7 +201,7 @@ class TestBrokenAuth:
                 session.session.headers.pop('X-API-Key', None)
                 resp = session.get(path)
                 session.session.headers.update(headers_backup)
-                if resp and resp.status_code == 200:
+                if resp is not None and resp.status_code == 200:
                     results["findings"].append({
                         "endpoint": path,
                         "risk": "Protected endpoint accessible without authentication",
@@ -236,7 +236,7 @@ class TestBOPLA:
         for ep in endpoints:
             path = ep.get('path', '')
             resp = session.get(path)
-            if resp and resp.status_code == 200:
+            if resp is not None and resp.status_code == 200:
                 try:
                     body = resp.json()
                     body_str = json.dumps(body).lower()
@@ -260,7 +260,7 @@ class TestBOPLA:
                 ]
                 for payload in test_payloads:
                     resp = session.request(ep.get('method', 'POST'), path, json=payload)
-                    if resp and resp.status_code in [200, 201]:
+                    if resp is not None and resp.status_code in [200, 201]:
                         try:
                             body = resp.json()
                             if any(k in json.dumps(body).lower() for k in ['admin', 'role']):
@@ -304,7 +304,7 @@ class TestResourceConsumption:
             responses = []
             for i in range(20):
                 resp = session.get(path)
-                if resp:
+                if resp is not None:
                     responses.append(resp.status_code)
                 time.sleep(0.05)
 
@@ -313,7 +313,7 @@ class TestResourceConsumption:
 
             # Check for rate limit headers
             resp = session.get(path)
-            if resp:
+            if resp is not None:
                 rl_headers = ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'RateLimit-Limit',
                                'RateLimit-Remaining', 'X-Rate-Limit', 'Retry-After']
                 found = [h for h in rl_headers if h.lower() in [k.lower() for k in resp.headers]]
@@ -335,7 +335,7 @@ class TestResourceConsumption:
             # Large payload test
             large_payload = {"data": "A" * 100000}
             resp = session.post(path, json=large_payload)
-            if resp and resp.status_code in [200, 201]:
+            if resp is not None and resp.status_code in [200, 201]:
                 results["findings"].append({
                     "endpoint": path,
                     "risk": "Large payload accepted (100KB) — no size limit",
@@ -345,7 +345,7 @@ class TestResourceConsumption:
 
             # Pagination abuse
             resp = session.get(path, params={"limit": 999999, "page_size": 999999, "per_page": 999999})
-            if resp and resp.status_code == 200:
+            if resp is not None and resp.status_code == 200:
                 try:
                     body = resp.json()
                     if isinstance(body, list) and len(body) > 100:
@@ -387,7 +387,7 @@ class TestBFLA:
         for path in admin_paths:
             for method in ['GET', 'POST', 'PUT', 'DELETE']:
                 resp = session.request(method, path)
-                if resp and resp.status_code == 200:
+                if resp is not None and resp.status_code == 200:
                     results["findings"].append({
                         "endpoint": path,
                         "method": method,
@@ -397,7 +397,7 @@ class TestBFLA:
                     })
                     log(f"Admin endpoint accessible: {method} {path}", "vuln")
                     break
-                elif resp and resp.status_code == 403:
+                elif resp is not None and resp.status_code == 403:
                     log(f"Properly restricted: {method} {path}", "pass")
                     break
 
@@ -408,7 +408,7 @@ class TestBFLA:
             test_methods = ['DELETE', 'PUT', 'PATCH'] if original_method == 'GET' else ['GET']
             for method in test_methods:
                 resp = session.request(method, path)
-                if resp and resp.status_code in [200, 201, 204]:
+                if resp is not None and resp.status_code in [200, 201, 204]:
                     results["findings"].append({
                         "endpoint": path,
                         "original_method": original_method,
@@ -448,7 +448,7 @@ class TestSensitiveFlows:
             if any(p in path for p in sensitive_patterns):
                 # Check if CAPTCHA or anti-automation is required
                 resp = session.get(path)
-                if resp:
+                if resp is not None:
                     body_str = resp.text.lower()
                     has_captcha = any(c in body_str for c in ['captcha', 'recaptcha', 'hcaptcha', 'turnstile'])
                     has_csrf = any(h.lower() in [k.lower() for k in resp.headers]
@@ -503,7 +503,7 @@ class TestSSRF:
             for param in ssrf_params:
                 for target in internal_targets[:3]:
                     resp = session.get(path, params={param: target})
-                    if resp and resp.status_code == 200:
+                    if resp is not None and resp.status_code == 200:
                         body = resp.text[:500]
                         # Check for indicators of internal access
                         indicators = ['ami-id', 'instance-id', 'local-ipv4', 'metadata',
@@ -540,13 +540,13 @@ class TestMisconfig:
         log(f"{TestMisconfig.ID} — {TestMisconfig.NAME}", "info")
 
         base_resp = session.get('/')
-        if not base_resp:
+        if base_resp is None:
             log("Could not reach target", "fail")
             return results
 
         # CORS misconfiguration
         resp = session.get('/', headers={'Origin': 'https://evil.com'})
-        if resp:
+        if resp is not None:
             acao = resp.headers.get('Access-Control-Allow-Origin', '')
             if acao == '*' or acao == 'https://evil.com':
                 results["findings"].append({
@@ -605,7 +605,7 @@ class TestMisconfig:
         error_paths = ['/api/undefined', '/api/../../etc/passwd', '/api/' + 'A' * 5000]
         for ep in error_paths:
             resp = session.get(ep)
-            if resp and resp.status_code >= 400:
+            if resp is not None and resp.status_code >= 400:
                 body = resp.text.lower()
                 if any(ind in body for ind in ['stack trace', 'traceback', 'exception',
                                                  'at line', 'sql', 'syntax error', 'debug']):
@@ -619,7 +619,7 @@ class TestMisconfig:
 
         # HTTP methods
         resp = session.options('/')
-        if resp and 'Allow' in resp.headers:
+        if resp is not None and 'Allow' in resp.headers:
             allowed = resp.headers['Allow']
             dangerous = [m for m in ['TRACE', 'TRACK', 'DEBUG'] if m in allowed.upper()]
             if dangerous:
@@ -674,7 +674,7 @@ class TestInventory:
                 path = future_map[future]
                 try:
                     resp = future.result()
-                    if resp and resp.status_code == 200:
+                    if resp is not None and resp.status_code == 200:
                         found.append(path)
                         category = 'documentation' if any(s in path for s in ['swagger', 'openapi', 'docs', 'redoc', 'graphql']) else \
                                    'debug' if any(s in path for s in ['debug', 'actuator', 'pprof', 'phpinfo']) else \
@@ -732,7 +732,7 @@ class TestUnsafeConsumption:
             for category, payloads in injection_payloads.items():
                 for payload in payloads[:2]:
                     resp = session.get(path, params={"id": payload, "search": payload, "q": payload})
-                    if resp:
+                    if resp is not None:
                         body = resp.text.lower()
                         indicators = {
                             "sql": ['sql', 'syntax', 'mysql', 'postgresql', 'sqlite', 'oracle', 'mssql'],
@@ -757,7 +757,7 @@ class TestUnsafeConsumption:
             # Test via JSON body
             for category, payloads in injection_payloads.items():
                 resp = session.post(path, json={"input": payloads[0], "search": payloads[0]})
-                if resp and resp.status_code in [200, 201, 500]:
+                if resp is not None and resp.status_code in [200, 201, 500]:
                     body = resp.text.lower()
                     for ind in ['error', 'exception', 'syntax', 'sql', 'stack']:
                         if ind in body and resp.status_code == 500:
@@ -893,7 +893,7 @@ Examples:
 
     # Verify connectivity
     resp = session.get('/')
-    if not resp:
+    if resp is None:
         log(f"Cannot connect to {args.url}", "fail")
         sys.exit(1)
     log(f"Target: {args.url} — Status: {resp.status_code}", "pass")
