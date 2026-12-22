@@ -13,11 +13,11 @@ One Python file that tests a REST API against the ten categories of the [OWASP A
 
 ![The HTML report of a sample run, with a score of 45% and 11 findings from 10 tests](docs/report.webp)
 
-The picture is the report of a sample run. The interface and its answers are invented. The same sample is on the [project page](https://siteq8.github.io/APIShield/).
+The picture is the report of a sample run. The API and its answers are invented. The same sample is on the [project page](https://siteq8.github.io/APIShield/).
 
 ## Before you run it
 
-The tests send real POST, PUT, PATCH and DELETE requests, with the token you give them. An interface that accepts them can lose data, so use a test copy. Test only interfaces you own or have written permission to test.
+The tests send real POST, PUT, PATCH and DELETE requests, with the token you give them. An API that accepts them can lose data, so use a test copy. Test only APIs you own or have written permission to test.
 
 ## Run it
 
@@ -71,7 +71,7 @@ python3 apishield.py -u https://staging.example.com:8443 --no-verify
 
 ## The report
 
-Both files are saved in `apishield_reports`. Each finding has the path, the risk and a fix. The score is 100 less 5 for each finding, whatever its severity, so use it to compare two runs of one interface and not two interfaces.
+Both files are saved in `apishield_reports`. Each finding has the path, the risk and a fix. The score is 100 less 5 for each finding, whatever its severity, so use it to compare two runs on one API, not two APIs with each other.
 
 An answer of 200, or a word on a page, can have a good reason. Repeat the request by hand before you report a finding.
 
