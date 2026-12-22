@@ -17,7 +17,7 @@ import datetime
 import html
 import concurrent.futures
 from pathlib import Path
-from urllib.parse import urlparse, urljoin
+from urllib.parse import unquote, urlparse, urljoin
 
 try:
     import requests
@@ -83,6 +83,17 @@ class Session:
     def delete(self, path, **kw): return self.request('DELETE', path, **kw)
     def patch(self, path, **kw): return self.request('PATCH', path, **kw)
     def options(self, path, **kw): return self.request('OPTIONS', path, **kw)
+
+
+def usual_text(session, path):
+    """The answer to a path without a test string. A word it always holds says nothing about the test."""
+    resp = session.get(path)
+    return resp.text.lower() if resp is not None else ""
+
+def new_signs(signs, text, sent, usual):
+    """The signs in an answer that are not in the usual one and not in the test string itself."""
+    text = unquote(html.unescape(text)).replace("\\/", "/").lower().replace(sent.lower(), "")
+    return [s for s in signs if s in text and s not in usual]
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -216,7 +227,7 @@ class TestBrokenAuth:
 # API3:2023 - Broken Object Property Level Authorization
 # ═══════════════════════════════════════════════════════════════════════
 class TestBOPLA:
-    """API3: Tests for mass assignment and excessive data exposure."""
+    """API3: Looks for fields in the answers that should stay on the server."""
 
     ID = "API3:2023"
     NAME = "Broken Object Property Level Authorization"
@@ -249,28 +260,6 @@ class TestBOPLA:
                         log(f"Sensitive fields exposed at {path}: {', '.join(exposed)}", "vuln")
                 except Exception:
                     pass
-
-            # Mass assignment test: try adding admin/role fields
-            if ep.get('method', '').upper() in ['POST', 'PUT', 'PATCH']:
-                test_payloads = [
-                    {"role": "admin", "is_admin": True},
-                    {"permissions": ["*"], "admin": True},
-                ]
-                for payload in test_payloads:
-                    resp = session.request(ep.get('method', 'POST'), path, json=payload)
-                    if resp is not None and resp.status_code in [200, 201]:
-                        try:
-                            body = resp.json()
-                            if any(k in json.dumps(body).lower() for k in ['admin', 'role']):
-                                results["findings"].append({
-                                    "endpoint": path,
-                                    "payload": payload,
-                                    "risk": "Role or admin fields are accepted in the request",
-                                    "remediation": "Whitelist allowed input fields, reject unknown properties"
-                                })
-                                log(f"Mass assignment possible at {path}", "vuln")
-                        except Exception:
-                            pass
 
         if not results["findings"]:
             log("No property-level authorization issues detected", "pass")
@@ -488,25 +477,19 @@ class TestSSRF:
                        'callback', 'webhook', 'proxy', 'target', 'dest', 'destination', 'fetch',
                        'load', 'image', 'img', 'file', 'path', 'page', 'feed', 'host', 'site']
 
-        internal_targets = [
-            'http://127.0.0.1', 'http://localhost', 'http://0.0.0.0',
-            'http://169.254.169.254/latest/meta-data/',  # AWS IMDS
-            'http://metadata.google.internal/',           # GCP
-            'http://169.254.169.254/metadata/instance',   # Azure
-            'http://[::1]',
-        ]
+        internal_targets = ['http://127.0.0.1', 'http://localhost', 'http://0.0.0.0']
+
+        # Signs of an internal page
+        indicators = ['ami-id', 'instance-id', 'local-ipv4', 'metadata', 'root', 'localhost', '127.0.0.1']
 
         for ep in endpoints:
             path = ep.get('path', '')
+            usual = usual_text(session, path)
             for param in ssrf_params:
-                for target in internal_targets[:3]:
+                for target in internal_targets:
                     resp = session.get(path, params={param: target})
                     if resp is not None and resp.status_code == 200:
-                        body = resp.text[:500]
-                        # Check for indicators of internal access
-                        indicators = ['ami-id', 'instance-id', 'local-ipv4', 'metadata',
-                                      'computeMetadata', 'root', 'localhost', '127.0.0.1']
-                        if any(ind in body.lower() for ind in indicators):
+                        if new_signs(indicators, resp.text[:500], target, usual):
                             results["findings"].append({
                                 "endpoint": path,
                                 "parameter": param,
@@ -543,10 +526,10 @@ class TestMisconfig:
             return results
 
         # CORS misconfiguration
-        resp = session.get('/', headers={'Origin': 'https://evil.com'})
+        resp = session.get('/', headers={'Origin': 'https://example.com'})
         if resp is not None:
             acao = resp.headers.get('Access-Control-Allow-Origin', '')
-            if acao == '*' or acao == 'https://evil.com':
+            if acao == '*' or acao == 'https://example.com':
                 results["findings"].append({
                     "check": "CORS",
                     "value": acao,
@@ -714,43 +697,48 @@ class TestUnsafeConsumption:
                     "severity": TestUnsafeConsumption.SEVERITY, "findings": []}
         log(f"{TestUnsafeConsumption.ID} {TestUnsafeConsumption.NAME}", "info")
 
+        # No SQL string writes or deletes, and none holds an OR: inside a DELETE it would match every row
         injection_payloads = {
-            "sql": ["' OR '1'='1", "1; DROP TABLE users--", "' UNION SELECT NULL--", "1' AND '1'='1"],
-            "nosql": ['{"$gt":""}', '{"$ne":""}', '{"$regex":".*"}'],
+            "sql": ["' UNION SELECT NULL--", "1' AND '1'='1"],
+            "nosql": ['{"$gt":""}', '{"$ne":""}'],
             "xss": ['<script>alert(1)</script>', '"><img src=x onerror=alert(1)>'],
-            "ssti": ['{{7*7}}', '${7*7}', '<%= 7*7 %>'],
-            "command": ['; ls', '| id', '`id`', '$(id)'],
+            "ssti": ['{{7*7}}', '${7*7}'],
+            "command": ['; ls', '| id'],
             "path": ['../../../etc/passwd', '..\\..\\..\\windows\\system32\\config\\sam'],
+        }
+        indicators = {
+            "sql": ['sql', 'syntax', 'mysql', 'postgresql', 'sqlite', 'oracle', 'mssql'],
+            "ssti": ['49'],  # 7*7
+            "command": ['uid=', 'root:', '/bin/'],
+            "path": ['root:', '[boot loader]', 'passwd'],
+            "nosql": ['mongoerror', 'bson'],
         }
 
         for ep in endpoints[:5]:
             path = ep.get('path', '')
+            usual = usual_text(session, path)
 
             # Test via query parameters
             for category, payloads in injection_payloads.items():
-                for payload in payloads[:2]:
+                for payload in payloads:
                     resp = session.get(path, params={"id": payload, "search": payload, "q": payload})
-                    if resp is not None:
-                        body = resp.text.lower()
-                        indicators = {
-                            "sql": ['sql', 'syntax', 'mysql', 'postgresql', 'sqlite', 'oracle', 'mssql'],
-                            "xss": ['<script>', 'onerror='],
-                            "ssti": ['49'],  # 7*7
-                            "command": ['uid=', 'root:', '/bin/'],
-                            "path": ['root:', '[boot loader]', 'passwd'],
-                            "nosql": ['mongoerror', 'bson'],
-                        }
-                        for ind in indicators.get(category, []):
-                            if ind in body:
-                                results["findings"].append({
-                                    "endpoint": path,
-                                    "injection_type": category.upper(),
-                                    "payload": payload[:50],
-                                    "risk": f"Possible {category.upper()} injection: a sign of it is in the answer",
-                                    "remediation": f"Validate and sanitize all input, use parameterized queries"
-                                })
-                                log(f"{category.upper()} injection: {path} with {payload[:30]}", "vuln")
-                                break
+                    if resp is None:
+                        continue
+                    if category == "xss":
+                        # a page that encodes the tag only shows it, and a browser does not run what is in JSON
+                        page = "html" in resp.headers.get("Content-Type", "text/html").lower()
+                        found = page and payload in resp.text
+                    else:
+                        found = new_signs(indicators[category], resp.text, payload, usual)
+                    if found:
+                        results["findings"].append({
+                            "endpoint": path,
+                            "injection_type": category.upper(),
+                            "payload": payload[:50],
+                            "risk": f"Possible {category.upper()} injection: a sign of it is in the answer",
+                            "remediation": f"Validate and sanitize all input, use parameterized queries"
+                        })
+                        log(f"{category.upper()} injection: {path} with {payload[:30]}", "vuln")
 
             # Test via JSON body
             for category, payloads in injection_payloads.items():

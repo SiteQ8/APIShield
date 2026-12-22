@@ -4,7 +4,9 @@
 
 - An answer with a status of 400 or more is now read as an answer. Before, a 429 went unseen, so an API with a rate limit was reported as having none, and an API whose root answers 404 could not be tested at all.
 - The HTML report has a new layout, and everything that comes back from the API is escaped before it goes into the page.
-- The documentation now says what the code does: the SSRF test sends three loopback addresses and not cloud metadata addresses, and the check for extra fields in a request is not reached from the command line.
+- The SQL strings with `DROP TABLE` and with an `OR` that is always true are gone. Inside a DELETE such an `OR` removes every row.
+- API7 and API10 read an answer with more care, so the score of an interface can rise without a change in it. A word the answer always holds no longer counts, nor does a string that is only repeated, nor a tag that is encoded or comes back in JSON.
+- What never ran is taken out: the check for extra fields in a request, which the command line could not reach, and four cloud metadata addresses, which were never sent. The CORS test sends `https://example.com` as its origin.
 
 ## [1.0.0] - 2026-03-09
 

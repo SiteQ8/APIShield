@@ -17,7 +17,7 @@ The picture is the report of a sample run. The interface and its answers are inv
 
 ## Before you run it
 
-The tests send POST, PUT, PATCH and DELETE requests, and one of the SQL strings drops a table. An interface with a real weakness can lose data, so use a test copy. Test only interfaces you own or have written permission to test.
+The tests send real POST, PUT, PATCH and DELETE requests, with the token you give them. An interface that accepts them can lose data, so use a test copy. Test only interfaces you own or have written permission to test.
 
 ## Run it
 
@@ -67,7 +67,7 @@ python3 apishield.py -u https://staging.example.com:8443 --no-verify
 | API7 | Server side request forgery | Three loopback addresses in 24 parameter names such as `url`, `callback` and `webhook`, reading the answer for signs of an internal page | High |
 | API8 | Security misconfiguration | The origins CORS accepts, six security headers, the `Server` and `X-Powered-By` headers, error pages that say too much, and the TRACE, TRACK and DEBUG methods | Medium |
 | API9 | Improper inventory management | 51 paths that are easily forgotten: API documentation, old versions, debug pages, `.git` and `.env` | Medium |
-| API10 | Unsafe consumption of APIs | Test strings of six kinds (SQL, NoSQL, script, template, command and path) in the query and in a JSON body, reading the answer for an error or an echo | High |
+| API10 | Unsafe consumption of APIs | Test strings of six kinds (SQL, NoSQL, script, template, command and path) in the query and in a JSON body, reading the answer for an error, a result or a tag that is not there without them | High |
 
 ## The report
 
@@ -77,7 +77,7 @@ An answer of 200, or a word on a page, can have a good reason. Repeat the reques
 
 ## Limits
 
-- Every path you give is read as a GET, so it does not test whether a request to create or change a record accepts extra fields.
+- It does not test whether a request to create or change a record accepts extra fields, which is the other half of API3.
 - It does not sign in, renew a token or read an OpenAPI file.
 - It reads REST answers. A GraphQL address is only noticed if it answers.
 

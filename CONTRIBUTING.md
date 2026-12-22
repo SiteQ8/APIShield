@@ -7,10 +7,11 @@
 4. Add to `ALL_TESTS` dict in `main()`
 
 ## Adding Payloads
-Add to the relevant test class's payload lists. Include detection indicators.
+Add to the relevant test class's payload lists. Include detection indicators. A string must not delete or change anything, and must not name a real site.
 
 ## Code Standards
 - Python 3.8+ compatible
 - Single-file architecture (apishield.py)
 - Use `session.request()` for all HTTP calls
 - Include remediation advice in every finding
+- Run `python -m pytest tests` before you send a change. The tests contact nothing

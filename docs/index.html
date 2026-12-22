@@ -168,7 +168,7 @@ pre + h3, .run p + pre { margin-top: 20px; }
           <tr><th scope="row"><span class="id">API7</span> Server side request forgery</th><td>Puts three loopback addresses into 24 parameter names, such as url, callback and webhook, and reads the answer for signs of an internal page.</td><td class="high">High</td></tr>
           <tr><th scope="row"><span class="id">API8</span> Security misconfiguration</th><td>Checks which origins CORS accepts, six security headers, the Server and X-Powered-By headers, error pages that say too much, and the TRACE, TRACK and DEBUG methods.</td><td class="medium">Medium</td></tr>
           <tr><th scope="row"><span class="id">API9</span> Improper inventory management</th><td>Looks for 51 paths that are easily forgotten: API documentation, old versions, debug pages, .git and .env.</td><td class="medium">Medium</td></tr>
-          <tr><th scope="row"><span class="id">API10</span> Unsafe consumption of APIs</th><td>Sends test strings of six kinds (SQL, NoSQL, script, template, command and path) in the query and in a JSON body, and reads the answer for an error or an echo.</td><td class="high">High</td></tr>
+          <tr><th scope="row"><span class="id">API10</span> Unsafe consumption of APIs</th><td>Sends test strings of six kinds (SQL, NoSQL, script, template, command and path) in the query and in a JSON body, and reads the answer for an error, a result or a tag that is not there without them.</td><td class="high">High</td></tr>
         </tbody>
       </table>
     </div>
@@ -178,10 +178,10 @@ pre + h3, .run p + pre { margin-top: 20px; }
     <div class="wrap">
       <h2 id="before-h">Before you run it</h2>
       <div class="before">
-        <div><h3>Use a test copy</h3><p>The tests send POST, PUT, PATCH and DELETE, and one of the SQL strings drops a table. An interface with a real weakness can lose data.</p></div>
+        <div><h3>Use a test copy</h3><p>The tests send real POST, PUT, PATCH and DELETE requests, with the token you give them. An interface that accepts them can lose data.</p></div>
         <div><h3>Give it your paths</h3><p>Without <code>-e</code> it tries five common ones, from <code>/</code> to <code>/api/users</code>. The first test needs a path with an ID in it, such as <code>/orders/1042</code>.</p></div>
         <div><h3>Check every finding</h3><p>An answer of 200, or a word on a page, can have a good reason. Repeat the request by hand before you report it.</p></div>
-        <div><h3>Know what it leaves out</h3><p>It reads every path as a GET, so it does not test whether a request to create or change a record accepts extra fields.</p></div>
+        <div><h3>Know what it leaves out</h3><p>It does not test whether a request to create or change a record accepts extra fields, which is the other half of API3.</p></div>
       </div>
     </div>
   </section>
