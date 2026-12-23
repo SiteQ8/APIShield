@@ -1,19 +1,14 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
-    <img src="docs/about/logo.svg" height="84" alt="APIShield">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="docs/about/mark.svg" width="36" height="36" alt="" align="center"> APIShield
 
-# APIShield
+<!-- film -->
+![Ten seconds of APIShield: the API of an invented shop is tested in a terminal, then the report opens with a score of 35% and 13 findings](docs/flow.gif)
+
+Put OWASP’s ten questions to your API. The test only reads, unless you tell it to write.
+
+**[How it works](https://siteq8.github.io/APIShield/)** | [بالعربية](#بالعربية)
+<!-- /film -->
 
 One Python file that tests a REST API against the ten categories of the [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x00-header/). It writes what it found to a JSON file and an HTML page.
-
-![The HTML report of a sample run, with a score of 45% and 11 findings from 10 tests](docs/report.webp)
-
-The picture is the report of a sample run. The API and its answers are invented. The same sample is on the [project page](https://siteq8.github.io/APIShield/).
 
 ## Before you run it
 
@@ -90,41 +85,31 @@ An answer of 200, or a word on a page, can have a good reason. Repeat the reques
 To add a test, see [CONTRIBUTING.md](CONTRIBUTING.md). To report a weakness in the tool itself, see [SECURITY.md](SECURITY.md).
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-APIShield is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+Chapter 9 of my textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), goes through the same ten risks, each with the request that shows it. This report is the sample in chapter 20 of how a finding is written.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The tool follows the OWASP list. When a new edition comes out, what changed in the list shows what to revise in the chapter on applications. It adds:
-
-- The ten risks of an API, each with the request that reveals it (chapter 9, Application Security and Open Banking)
-- What an API gateway should refuse, from a burst of requests to a forgotten path (chapter 11, Security Architecture in Practice)
-- A sample report that shows how a finding is written, with its risk and its fix (chapter 20, Offensive Security and Assurance)
-
-The [About page](https://siteq8.github.io/APIShield/about/) shows where each of these lands in the book.
+APIShield is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+اطرح على واجهتك البرمجية أسئلة OWASP العشرة، بفحص يقرأ ولا يغير شيئا ما لم تطلب ذلك.
 
-&rlm;APIShield ملف واحد بلغة بايثون يختبر واجهات البرمجة وفق الفئات العشر التي نشرتها OWASP عام 2023، وهو لمن يبني واجهة أو يراجع أمنها.
+**[شرحها](https://siteq8.github.io/APIShield/ar/)**
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+في الفصل التاسع من كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) هذه المخاطر العشرة ومع كل منها الطلب الذي يكشفه، ومن هذا التقرير نموذج كتابة الملاحظة بخطرها وعلاجها، وفي الفصل الثالث عشر ما ترده بوابة الواجهات قبل أن يصل.
 
-تسير الأداة على قائمة OWASP، فإذا صدرت نسخة جديدة من القائمة دل ما تغير فيها على ما يحتاج إلى مراجعة في فصل التطبيقات.
-
-- مخاطر واجهات البرمجة العشرة، ومع كل منها الطلب الذي يكشفه (الفصل 9، أمن التطبيقات والتطوير الآمن)
-- نموذج تقرير يبين كيف تكتب الملاحظة بخطرها وطريقة إصلاحها (الفصل 9، أمن التطبيقات والتطوير الآمن)
-- ما ينبغي أن ترده بوابة الواجهات، من كثرة الطلبات إلى المسارات المنسية (الفصل 13، المعمارية الأمنية)
-
-في [صفحة عن الأداة](https://siteq8.github.io/APIShield/about/ar/) موضع كل إضافة من فصول الكتاب.
+&rlm;APIShield من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 

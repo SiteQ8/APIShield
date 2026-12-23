@@ -769,7 +769,7 @@ class TestUnsafeConsumption:
 # REPORTING
 # ═══════════════════════════════════════════════════════════════════════
 REPORT_CSS = """
-:root{--paper:#f5f8f6;--card:#fcfdfc;--ink:#10211f;--soft:#465a57;--line:#d2dcd8;--teal:#0f4c4c;--on:#f5f8f6;--critical:#9c1c28;--high:#874700;--medium:#3c5713}
+:root{--paper:#eef2f5;--card:#ffffff;--ink:#11202c;--soft:#43535f;--line:#cbd6dd;--teal:#0b4a57;--on:#ffffff;--critical:#a8241b;--high:#8a4b08;--medium:#6b5310}
 *{box-sizing:border-box}
 html,body{overflow-x:clip}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
